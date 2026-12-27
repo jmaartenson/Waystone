@@ -1,5 +1,9 @@
 # Waystone changelog
 
+## 0.7.1 - 2026-12-27
+
+- Added Land of the Dead gear, improved trainer routes and fixed service locations during city sieges.
+
 ## 0.7.0 - 2026-12-27
 
 - Hover over a map pin to see the waypoint's name or coordinates.

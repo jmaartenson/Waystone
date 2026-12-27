@@ -160,14 +160,15 @@ local directoryItems, directorySlots, firstCategory
 
 local slotNames = {
     HELM="Helm", SHOULDER="Shoulders", BODY="Chest", GLOVES="Gloves", BELT="Belt",
-    BOOTS="Boots", BACK="Cloak", JEWELLERY3="Ring 3", JEWELLERY4="Ring 4",
+    BOOTS="Boots", BACK="Cloak", JEWELLERY1="Jewellery", JEWELLERY3="Ring 3", JEWELLERY4="Ring 4",
+    TROPHY1="Trophy", NONE="Exchange",
     EITHER_HAND="Either hand", MAIN_HAND="Main hand", OFF_HAND="Off hand", RANGED_WEAPON="Ranged",
 }
 local aliases = {}
 for code, words in pairs({
     HELM="head helm helmet", SHOULDER="shoulder shoulders pauldrons", BODY="chest body torso",
     GLOVES="glove gloves hand hands", BELT="belt waist", BOOTS="boot boots feet",
-    BACK="cloak cape back", JEWELLERY="jewel jewellery jewelry ring rings",
+    BACK="cloak cape back", JEWELLERY="jewel jewellery jewelry ring rings", TROPHY1="trophy trophies",
     JEWELLERY3="jewellery3 jewelry3 ring3", JEWELLERY4="jewellery4 jewelry4 ring4",
     MAIN_HAND="mainhand main mh", OFF_HAND="offhand off oh", EITHER_HAND="eitherhand either",
     RANGED_WEAPON="ranged range",
@@ -196,6 +197,8 @@ local function merchantTerms(query)
     query = wstring.gsub(query, towstring("off[%s%-]+hand"), towstring("offhand"))
     query = wstring.gsub(query, towstring("either[%s%-]+hand"), towstring("eitherhand"))
     query = wstring.gsub(query, towstring("two[%s%-]+handed"), towstring("twohanded"))
+    query = wstring.gsub(query, towstring("scarabs"), towstring("scarab"))
+    query = wstring.gsub(query, towstring("cartouches"), towstring("cartouche"))
     query = wstring.gsub(query, towstring("^of%s+"), towstring(""))
     query = wstring.gsub(query, towstring("%s+of%s+"), towstring(" "))
     while true do
@@ -240,6 +243,9 @@ local function merchantMatches(entry, terms)
         end
     end
     if terms.twoHanded or terms.weaponType then
+        if s.item and not terms.twoHanded then
+            return string.find(string.upper(s.item), terms.weaponType, 1, true) ~= nil
+        end
         if not s.weapons then return false end
         local pattern = (hand or "") .. ":" .. (terms.weaponType or "%u+")
         return string.find(s.weapons, pattern .. (terms.twoHanded and "_2H" or "")) ~= nil
@@ -335,21 +341,33 @@ function Panel.FilterZones()
                 matches[#matches+1] = entry
             end
         end
+    elseif pickerKind and zone ~= 191 then
+        -- Zandri access is conditional. Keep it available for explicit searches.
+        matches = {}
+        for _,entry in ipairs(list) do
+            if entry.id ~= 191 then matches[#matches+1] = entry end
+        end
     end
     if pickerKind and pickerKind ~= "F" then
-        -- The list is ordered current, connected, then other regions.
-        nearby = #matches > 0 and GPS.InNearestRange(pickerKind, zone, matches[1].id)
+        local preferred
+        nearby, preferred = GPS.NearestOptions(matches, zone)
         ButtonSetDisabledFlag(zones .. "Nearest", not nearby)
         if detailed then
             local help = "Search by name, event or zone."
             if pickerKind == "T" then help = "Search by name, profession or zone."
             elseif pickerKind == "I" then help = "Search by name, zone, chapter or camp."
-            elseif pickerKind == "M" then help = "Search by set, slot, ward or weapon."
+            elseif pickerKind == "M" then help = "Search by set, slot, ward, weapon or currency."
             elseif pickerKind ~= "Y" and pickerKind ~= "E" then help = "Search by name, location or zone." end
             if pickerKind == "X" then
                 help = nearby and "Nearest finds an entrance in this zone." or "Choose an entrance in another zone."
                 if #matches == 0 then help = "Search by tunnel, zone or direction." end
-            elseif not nearby and #matches > 0 then help = "All matches require a flight." end
+            elseif preferred and preferred ~= zone then
+                help = "Fly to " .. tostring(GPS.ZoneName(preferred)) .. " for the nearest trainer."
+            elseif not nearby and matches[1] and matches[1].id == 191 then
+                help = "Choose a destination in the Land of the Dead."
+            elseif not nearby and #matches > 0 then
+                help = GPS.Connected(zone, matches[1].id) and "Choose a location outside your zone." or "All matches require a flight."
+            end
             LabelSetText(zones .. "MerchantHint", towstring(help))
         end
     end
@@ -447,13 +465,14 @@ end
 local function openNPCs(title, byZone, kind)
     switchTab(kind == "M" and "Merchants" or (kind == "F" and "Flights" or "Categories"))
     local entries = {}
-    for _, area in ipairs(GPS.ZoneList(zone)) do
+    for _, area in ipairs(GPS.ZoneList(zone, kind)) do
         local spawns = byZone and byZone[area.id]
         if spawns then
             for _, s in ipairs(spawns) do
                 local name = towstring(s[4])
                 local stock, ward, slots
                 local key = name .. towstring(" ") .. area.name
+                if area.id == 191 then key = key .. towstring(" Land of the Dead LotD") end
                 if s.role then
                     stock, ward, slots = towstring(s.role), towstring(""), towstring(s.title)
                     key = key .. towstring(" ") .. stock .. towstring(" ") .. slots
@@ -461,6 +480,11 @@ local function openNPCs(title, byZone, kind)
                     stock = towstring(s[5] .. (s.weapons and " weapons" or ""))
                     ward = towstring(s.ward and (s.ward .. " Ward") or (s.scenario and "Scenario" or ""))
                     slots = stockText(s[6])
+                    if s.item then
+                        ward = slots
+                        slots = towstring(s[5] == s.item and s.currency or s.item)
+                        key = key .. towstring(" " .. s.currency)
+                    end
                     key = key .. towstring(" ") .. stock .. towstring(" ") .. ward .. towstring(" ") .. slots
                 elseif kind == "C" or kind == "R" then
                     stock, ward, slots = towstring(nearestNames[kind]), towstring(""), towstring("")
@@ -476,13 +500,12 @@ end
 
 function Panel.Flights()
     if not zone then return end
-    local realm = tonumber(GameData.Player.realm)
-    openNPCs("Flight masters", GPS.FlightMasters[realm], "F")
+    openNPCs("Flight masters", GPS.ServiceLocations("F"), "F")
 end
 
 function Panel.Merchants()
     if not zone then return end
-    openNPCs("Gear merchants", GPS.Merchants[tonumber(GameData.Player.realm)], "M")
+    openNPCs("Gear merchants", GPS.ServiceLocations("M"), "M")
 end
 
 local sections = {

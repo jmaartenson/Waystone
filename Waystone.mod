@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <ModuleFile xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
-    <UiMod name="Waystone" version="0.7.0" date="2026-12-27">
+    <UiMod name="Waystone" version="0.7.1" date="2026-12-27">
         <Author name="Wholdar" />
         <Description text="Type /way to point an arrow at a map location or NPC." />
         <VersionSettings gameVersion="1.4.8" windowsVersion="0.1" savedVariablesVersion="1.0" />

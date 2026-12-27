@@ -63,7 +63,7 @@ Once the player is in the NPC's zone and within 120 feet of the spawn, hovering 
 
 `Waystone.SetNearestFlight()` selects the closest friendly flight master in the current region. It returns `true` on success or `false` with a reason if there's no friendly departure. If the player's position is unknown, it returns `false` without a reason. You can then pass the world coordinates from `PLAYER_POSITION_UPDATED` to `Waystone.SetNearestFlight(worldX, worldY)`.
 
-Only this shortcut clears the waypoint at the next loading screen. Automatic flight guidance keeps the final destination.
+Only this shortcut clears the waypoint at the next loading screen. Automatic flight guidance keeps the final destination. Both exclude flight masters in fortresses outside the player's current zone. A manually selected fortress waypoint still uses the connected map grid.
 
 ## Read, rename or clear
 

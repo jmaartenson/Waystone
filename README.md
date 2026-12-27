@@ -16,6 +16,12 @@ Turn on **Click through arrow** in Settings if the arrow gets in the way while t
 
 Use **Gear** to look up who sells the equipment you're after. **Find services** helps you locate trainers, bankers, mailboxes and more. Pick a location or use **Nearest** to find the closest match in your region.
 
+For career and renown trainers, **Nearest** looks in your zone first. If there's no match, Waystone can guide you to a flight master for the Garden of Qu'aph. Fortress services count toward **Nearest** only while you're in that fortress.
+
+During a city siege, Waystone lists the evacuation camp in Reikwald or The Maw in place of the affected capital. The fortress trainers have their own entries.
+
+Land of the Dead vendors appear while you're in the Necropolis of Zandri. From elsewhere, search **Gear** by item, set or currency, such as Golden Scarab or Golden Cartouche, to pick a vendor there.
+
 To set your bind point, choose **Find services > Rally masters**. Search by NPC, warcamp, chapter or zone, then follow the arrow and talk to the Rally Master.
 
 Under **Find services > Skaven tunnels**, pick a tunnel or warcamp cave, or use **Nearest** to find one in your current zone. Each entry shows where it leads. For one-way trips, only your side's entrance appears. Waystone clears the waypoint when you come out the other side.

@@ -459,6 +459,9 @@ Waystone.Services = {
             [210] = {
                 {14352, 32636, 8976, "Shining Siege Trainer", id=9000015, role="Fortress", title="Career Trainer"},
             },
+            [413] = {
+                {46435, 21536, 8674, "Theobald Klemm", id=2005011},
+            },
         },
         [2] = {
             [1] = {
@@ -594,6 +597,9 @@ Waystone.Services = {
             },
             [210] = {
                 {3848, 34579, 6110, "Uthorin Siege Trainer", id=9000014, role="Fortress", title="Career Trainer"},
+            },
+            [413] = {
+                {40176, 22645, 8673, "Dazygvel Flameforce", id=2005008},
             },
         },
     },
@@ -1494,7 +1500,6 @@ Waystone.Services = {
                 {37249, 40904, 12344, "Mailbox", id=44},
             },
             [191] = {
-                {56714, 7302, 10365, "Mailbox", id=44},
                 {60240, 45110, 10269, "Mailbox", id=44},
             },
             [200] = {
@@ -1672,6 +1677,9 @@ Waystone.Services = {
                 {30947, 51207, 17350, "Mailbox", id=132},
                 {46582, 36400, 16775, "Mailbox", id=132},
             },
+            [191] = {
+                {56714, 7302, 10365, "Mailbox", id=44},
+            },
             [200] = {
                 {4144, 11892, 8462, "Mailbox", id=132},
                 {12748, 52701, 9008, "Mailbox", id=132},
@@ -1769,6 +1777,9 @@ Waystone.Services = {
             [210] = {
                 {14356, 32776, 8976, "Shining Siege Trainer", id=9000021, role="Fortress", title="Renown Trainer"},
             },
+            [413] = {
+                {46442, 21368, 8670, "Seral the Fearless", id=2005012},
+            },
         },
         [2] = {
             [4] = {
@@ -1814,6 +1825,9 @@ Waystone.Services = {
             },
             [210] = {
                 {3589, 34552, 6033, "Uthorin Siege Trainer", id=9000020, role="Fortress", title="Renown Trainer"},
+            },
+            [413] = {
+                {40180, 22791, 8670, "Skretrerk Zik", id=2005009},
             },
         },
     },

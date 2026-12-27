@@ -173,6 +173,9 @@ Waystone.FlightMasters = {
             {61723, 11818, 4537, "Aceri Loreseeker", id=450082},
             {18851, 19133, 6072, "Edasi Farsight", id=450083},
         },
+        [413] = {
+            {46116, 20669, 8759, "Thrungi Metsdottir", id=100229},
+        },
     },
     [2] = { -- Destruction
         [1] = {
@@ -342,6 +345,9 @@ Waystone.FlightMasters = {
         [209] = {
             {26762, 42222, 5334, "Kreggz Starsmasha", id=98298},
             {762, 56515, 7216, "Teurgul Netherbringer", id=450069},
+        },
+        [413] = {
+            {40508, 23523, 8798, "Bigsmasha Hatesdasand", id=100230},
         },
     },
 }
