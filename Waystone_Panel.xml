@@ -1,0 +1,629 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Interface xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../Interface.xsd">
+    <Assets>
+        <Texture name="Waystone_Panel" file="Waystone_Panel.tga" />
+        <Texture name="Waystone_Dial" file="Waystone_Dial.tga" />
+    </Assets>
+    <Windows>
+        <Window name="WaystoneLauncher" movable="true" sticky="true" handleinput="true" savesettings="true" layer="secondary" popable="false">
+            <Size><AbsPoint x="62" y="62" /></Size>
+            <Anchors>
+                <Anchor point="top" relativePoint="top" relativeTo="Root"><AbsPoint x="-852" y="13" /></Anchor>
+            </Anchors>
+            <EventHandlers>
+                <EventHandler event="OnLButtonDown" function="Waystone.Panel.IconDown" />
+                <EventHandler event="OnLButtonUp" function="Waystone.Panel.IconUp" />
+                <EventHandler event="OnRButtonUp" function="Waystone.Panel.IconMenu" />
+                <EventHandler event="OnMouseOver" function="Waystone.Panel.IconTip" />
+                <EventHandler event="OnMouseOverEnd" function="Waystone.Panel.HideTip" />
+            </EventHandlers>
+            <Windows>
+                <DynamicImage name="$parentDial" texture="Waystone_Dial" layer="background" handleinput="false">
+                    <Size><AbsPoint x="62" y="62" /></Size>
+                    <Anchors><Anchor point="center" relativePoint="center" /></Anchors>
+                    <TexCoords x="0" y="0" /><TexDims x="128" y="128" />
+                </DynamicImage>
+                <DynamicImage name="$parentArrow" texture="Waystone_Arrow" handleinput="false">
+                    <Size><AbsPoint x="50" y="42" /></Size>
+                    <Anchors><Anchor point="center" relativePoint="center" /></Anchors>
+                    <TexCoords x="0" y="80" /><TexDims x="96" y="80" />
+                </DynamicImage>
+            </Windows>
+        </Window>
+        <Label name="WaystoneCaption" font="font_clear_medium" textalign="leftcenter" wordwrap="false" handleinput="false">
+            <Color r="244" g="227" b="199" />
+        </Label>
+        <Label name="WaystoneHelpLabel" inherits="WaystoneCaption" handleinput="true">
+            <EventHandlers>
+                <EventHandler event="OnMouseOver" function="Waystone.Panel.Help" />
+                <EventHandler event="OnMouseOverEnd" function="Waystone.Panel.HideTip" />
+            </EventHandlers>
+        </Label>
+        <EditBox name="WaystoneField" inherits="EA_EditBox_DefaultFrame" font="font_clear_medium" handleinput="true">
+            <TextOffset x="8" y="5" />
+            <EventHandlers>
+                <EventHandler event="OnKeyEnter" function="Waystone.Panel.Submit" />
+                <EventHandler event="OnKeyEscape" function="Waystone.Panel.Close" />
+            </EventHandlers>
+        </EditBox>
+        <Button name="WaystoneTab" inherits="EA_Button_Default" font="font_default_text_large" textalign="center">
+            <Size><AbsPoint x="208" y="40" /></Size>
+            <TextColors>
+                <Normal r="198" g="189" b="172" />
+                <NormalHighlit r="255" g="248" b="209" />
+                <Pressed r="255" g="209" b="119" />
+                <PressedHighlit r="255" g="225" b="159" />
+                <Disabled r="125" g="120" b="108" />
+            </TextColors>
+        </Button>
+        <DynamicImage name="WaystoneTabLine" texture="Waystone_Panel" layer="overlay" handleinput="false">
+            <Size><AbsPoint x="208" y="12" /></Size>
+            <TexCoords x="0" y="496" /><TexDims x="208" y="12" />
+        </DynamicImage>
+        <Window name="WaystoneOption" handleinput="true" popable="false">
+            <Size><AbsPoint x="402" y="25" /></Size>
+            <EventHandlers>
+                <EventHandler event="OnLButtonUp" function="Waystone.Panel.ToggleOption" />
+                <EventHandler event="OnMouseOver" function="Waystone.Panel.Help" />
+                <EventHandler event="OnMouseOverEnd" function="Waystone.Panel.HideTip" />
+            </EventHandlers>
+            <Windows>
+                <Button name="$parentCheck" inherits="EA_Button_DefaultCheckBox" handleinput="false">
+                    <Anchors><Anchor point="right" relativePoint="right" /></Anchors>
+                </Button>
+                <Label name="$parentText" inherits="WaystoneCaption">
+                    <Anchors>
+                        <Anchor point="topleft" relativePoint="topleft" />
+                        <Anchor point="bottomright" relativePoint="bottomright"><AbsPoint x="-30" y="0" /></Anchor>
+                    </Anchors>
+                </Label>
+            </Windows>
+        </Window>
+        <Button name="WaystoneCategory" inherits="EA_Button_Default" textalign="leftcenter" font="font_clear_small" textAutoFitMinScale="1.0" show="false">
+            <Size><AbsPoint x="205" y="27" /></Size>
+            <TextColors>
+                <Normal r="244" g="227" b="199" />
+                <NormalHighlit r="255" g="214" b="119" />
+                <Pressed r="255" g="205" b="103" />
+                <PressedHighlit r="255" g="242" b="164" />
+                <Disabled r="148" g="222" b="218" />
+            </TextColors>
+            <EventHandlers><EventHandler event="OnLButtonUp" function="Waystone.Panel.ChooseCategory" /></EventHandlers>
+        </Button>
+        <Button name="WaystoneZoneRow" inherits="EA_Button_Default" textalign="leftcenter" font="font_clear_medium">
+            <Size><AbsPoint x="404" y="29" /></Size>
+            <TextColors>
+                <Normal r="242" g="227" b="204" />
+                <NormalHighlit r="255" g="213" b="111" />
+                <Pressed r="255" g="205" b="103" />
+                <PressedHighlit r="255" g="242" b="164" />
+            </TextColors>
+            <EventHandlers>
+                <EventHandler event="OnLButtonUp" function="Waystone.Panel.ChooseZone" />
+                <EventHandler event="OnMouseOver" function="Waystone.Panel.Help" />
+                <EventHandler event="OnMouseOverEnd" function="Waystone.Panel.HideTip" />
+                <EventHandler event="OnMouseWheel" function="Waystone.Panel.ZoneWheel" />
+            </EventHandlers>
+            <Windows>
+                <Label name="$parentName" inherits="WaystoneCaption" font="font_clear_small" layer="overlay" show="false"
+                       textAutoFitMinScale="0.8" ellipsisOnCrop="true" warnOnTextCropped="false">
+                    <Size><AbsPoint x="168" y="29" /></Size>
+                    <Anchors><Anchor point="left" relativePoint="left" /></Anchors>
+                </Label>
+                <Label name="$parentLoc" inherits="WaystoneCaption" font="font_clear_small" textalign="center" layer="overlay" show="false">
+                    <Size><AbsPoint x="116" y="29" /></Size>
+                    <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="169" y="0" /></Anchor></Anchors>
+                    <Color r="201" g="189" b="166" />
+                </Label>
+                <Label name="$parentGroup" inherits="WaystoneCaption" font="font_clear_small" textalign="rightcenter" layer="overlay"
+                       textAutoFitMinScale="0.8" ellipsisOnCrop="true" warnOnTextCropped="false">
+                    <Size><AbsPoint x="118" y="29" /></Size>
+                    <Anchors><Anchor point="right" relativePoint="right" /></Anchors>
+                    <Color r="148" g="222" b="218" />
+                </Label>
+            </Windows>
+        </Button>
+        <Button name="WaystoneMerchantRow" inherits="WaystoneZoneRow">
+            <Size><AbsPoint x="404" y="62" /></Size>
+            <Windows>
+                <Label name="$parentName" inherits="WaystoneCaption" font="font_clear_medium_bold" layer="overlay"
+                       textAutoFitMinScale="0.75" ellipsisOnCrop="true" warnOnTextCropped="false">
+                    <Size><AbsPoint x="168" y="23" /></Size>
+                    <Anchors><Anchor point="topleft" relativePoint="topleft" /></Anchors>
+                </Label>
+                <Label name="$parentLoc" inherits="WaystoneCaption" font="font_clear_small" textalign="center" layer="overlay">
+                    <Size><AbsPoint x="116" y="23" /></Size>
+                    <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="169" y="0" /></Anchor></Anchors>
+                    <Color r="201" g="189" b="166" />
+                </Label>
+                <Label name="$parentGroup" inherits="WaystoneCaption" font="font_clear_small" textalign="rightcenter" layer="overlay"
+                       textAutoFitMinScale="0.8" ellipsisOnCrop="true" warnOnTextCropped="false">
+                    <Size><AbsPoint x="118" y="23" /></Size>
+                    <Anchors><Anchor point="topright" relativePoint="topright" /></Anchors>
+                    <Color r="148" g="222" b="218" />
+                </Label>
+                <Label name="$parentStock" inherits="WaystoneCaption" font="font_clear_small" layer="overlay">
+                    <Size><AbsPoint x="215" y="20" /></Size>
+                    <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="20" /></Anchor></Anchors>
+                    <Color r="255" g="214" b="130" />
+                </Label>
+                <Label name="$parentWard" inherits="WaystoneCaption" font="font_clear_small" textalign="rightcenter" layer="overlay">
+                    <Size><AbsPoint x="182" y="20" /></Size>
+                    <Anchors><Anchor point="topright" relativePoint="topright"><AbsPoint x="0" y="20" /></Anchor></Anchors>
+                    <Color r="211" g="190" b="158" />
+                </Label>
+                <Label name="$parentSlots" inherits="WaystoneCaption" font="font_clear_small" layer="overlay"
+                       textAutoFitMinScale="0.75" ellipsisOnCrop="true" warnOnTextCropped="false">
+                    <Size><AbsPoint x="404" y="20" /></Size>
+                    <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="38" /></Anchor></Anchors>
+                    <Color r="212" g="198" b="174" />
+                </Label>
+            </Windows>
+        </Button>
+        <Window name="WaystonePanel" movable="true" handleinput="true" savesettings="true" layer="secondary" show="false">
+            <Size><AbsPoint x="480" y="490" /></Size>
+            <Anchors><Anchor point="center" relativePoint="center" relativeTo="Root" /></Anchors>
+            <EventHandlers>
+                <EventHandler event="OnHidden" function="Waystone.Panel.OnHidden" />
+                <EventHandler event="OnKeyEscape" function="Waystone.Panel.Close" />
+            </EventHandlers>
+            <Windows>
+                <DynamicImage name="$parentPlate" texture="Waystone_Panel" layer="background" handleinput="false">
+                    <Size><AbsPoint x="480" y="490" /></Size>
+                    <Anchors><Anchor point="topleft" relativePoint="topleft" /></Anchors>
+                    <TexCoords x="0" y="0" /><TexDims x="480" y="490" />
+                </DynamicImage>
+                <DynamicImage name="$parentCompass" texture="Waystone_Arrow" handleinput="false">
+                    <Size><AbsPoint x="68" y="57" /></Size>
+                    <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="30" y="24" /></Anchor></Anchors>
+                    <TexCoords x="0" y="80" /><TexDims x="96" y="80" />
+                </DynamicImage>
+                <Label name="$parentHeading" inherits="WaystoneCaption" font="font_heading_default">
+                    <Size><AbsPoint x="114" y="34" /></Size>
+                    <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="118" y="21" /></Anchor></Anchors>
+                    <Color r="255" g="217" b="143" />
+                </Label>
+                <Label name="$parentVersion" inherits="WaystoneCaption" font="font_clear_small" textAutoFitMinScale="0.8">
+                    <Size><AbsPoint x="48" y="23" /></Size>
+                    <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="239" y="29" /></Anchor></Anchors>
+                    <Color r="165" g="157" b="142" />
+                </Label>
+                <Label name="$parentZone" inherits="WaystoneCaption" textAutoFitMinScale="0.75" ellipsisOnCrop="true">
+                    <Size><AbsPoint x="166" y="25" /></Size>
+                    <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="119" y="53" /></Anchor></Anchors>
+                    <Color r="150" g="221" b="216" />
+                </Label>
+                <Button name="$parentCategories" inherits="EA_Button_DefaultResizeable" font="font_clear_small" textAutoFitMinScale="1.0" show="false">
+                    <Size><AbsPoint x="128" y="38" /></Size>
+                    <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="289" y="32" /></Anchor></Anchors>
+                    <EventHandlers>
+                        <EventHandler event="OnLButtonUp" function="Waystone.Panel.Categories" />
+                        <EventHandler event="OnMouseOver" function="Waystone.Panel.Help" />
+                        <EventHandler event="OnMouseOverEnd" function="Waystone.Panel.HideTip" />
+                    </EventHandlers>
+                </Button>
+                <Button name="$parentSwitchZone" inherits="EA_Button_DefaultResizeable" font="font_clear_small" layer="overlay">
+                    <Size><AbsPoint x="104" y="30" /></Size>
+                    <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="145" y="153" /></Anchor></Anchors>
+                    <EventHandlers>
+                        <EventHandler event="OnLButtonUp" function="Waystone.Panel.SwitchZone" />
+                        <EventHandler event="OnMouseOver" function="Waystone.Panel.Help" />
+                        <EventHandler event="OnMouseOverEnd" function="Waystone.Panel.HideTip" />
+                    </EventHandlers>
+                </Button>
+                <Button name="$parentClose" inherits="EA_Button_DefaultWindowClose">
+                    <Anchors><Anchor point="topright" relativePoint="topright"><AbsPoint x="-18" y="18" /></Anchor></Anchors>
+                    <EventHandlers><EventHandler event="OnLButtonUp" function="Waystone.Panel.Close" /></EventHandlers>
+                </Button>
+                <Button name="$parentDestination" inherits="WaystoneTab">
+                    <Size><AbsPoint x="110" y="40" /></Size>
+                    <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="18" y="97" /></Anchor></Anchors>
+                    <EventHandlers><EventHandler event="OnLButtonUp" function="Waystone.Panel.Destination" /></EventHandlers>
+                </Button>
+                <DynamicImage name="$parentDestinationLine" inherits="WaystoneTabLine">
+                    <Size><AbsPoint x="110" y="12" /></Size>
+                    <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="18" y="135" /></Anchor></Anchors>
+                </DynamicImage>
+                <Button name="$parentFlights" inherits="WaystoneTab">
+                    <Size><AbsPoint x="110" y="40" /></Size>
+                    <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="128" y="97" /></Anchor></Anchors>
+                    <EventHandlers>
+                        <EventHandler event="OnLButtonUp" function="Waystone.Panel.Flights" />
+                        <EventHandler event="OnMouseOver" function="Waystone.Panel.Help" />
+                        <EventHandler event="OnMouseOverEnd" function="Waystone.Panel.HideTip" />
+                    </EventHandlers>
+                </Button>
+                <DynamicImage name="$parentFlightsLine" inherits="WaystoneTabLine">
+                    <Size><AbsPoint x="110" y="12" /></Size>
+                    <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="128" y="135" /></Anchor></Anchors>
+                </DynamicImage>
+                <Button name="$parentMerchants" inherits="WaystoneTab">
+                    <Size><AbsPoint x="110" y="40" /></Size>
+                    <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="242" y="97" /></Anchor></Anchors>
+                    <EventHandlers>
+                        <EventHandler event="OnLButtonUp" function="Waystone.Panel.Merchants" />
+                        <EventHandler event="OnMouseOver" function="Waystone.Panel.Help" />
+                        <EventHandler event="OnMouseOverEnd" function="Waystone.Panel.HideTip" />
+                    </EventHandlers>
+                </Button>
+                <DynamicImage name="$parentMerchantsLine" inherits="WaystoneTabLine">
+                    <Size><AbsPoint x="110" y="12" /></Size>
+                    <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="242" y="135" /></Anchor></Anchors>
+                </DynamicImage>
+                <Button name="$parentSettings" inherits="WaystoneTab">
+                    <Size><AbsPoint x="110" y="40" /></Size>
+                    <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="352" y="97" /></Anchor></Anchors>
+                    <EventHandlers><EventHandler event="OnLButtonUp" function="Waystone.Panel.Settings" /></EventHandlers>
+                </Button>
+                <DynamicImage name="$parentSettingsLine" inherits="WaystoneTabLine">
+                    <Size><AbsPoint x="110" y="12" /></Size>
+                    <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="352" y="135" /></Anchor></Anchors>
+                </DynamicImage>
+                <DynamicImage name="$parentDivider127" texture="Waystone_Panel" handleinput="false">
+                    <Size><AbsPoint x="2" y="32" /></Size>
+                    <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="127" y="101" /></Anchor></Anchors>
+                    <TexCoords x="239" y="101" /><TexDims x="2" y="32" />
+                </DynamicImage>
+                <DynamicImage name="$parentDivider351" texture="Waystone_Panel" handleinput="false">
+                    <Size><AbsPoint x="2" y="32" /></Size>
+                    <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="351" y="101" /></Anchor></Anchors>
+                    <TexCoords x="239" y="101" /><TexDims x="2" y="32" />
+                </DynamicImage>
+                <Window name="$parentForm" handleinput="true" popable="false">
+                    <Size><AbsPoint x="404" y="310" /></Size>
+                    <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="38" y="153" /></Anchor></Anchors>
+                    <Windows>
+                        <Label name="$parentCoordinates" inherits="WaystoneHelpLabel" font="font_clear_medium_bold">
+                            <Size><AbsPoint x="106" y="30" /></Size>
+                            <Anchors><Anchor point="topleft" relativePoint="topleft" /></Anchors>
+                        </Label>
+                        <DynamicImage name="$parentJewel" texture="Waystone_Marker" handleinput="false">
+                            <Size><AbsPoint x="28" y="28" /></Size>
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="228" y="1" /></Anchor></Anchors>
+                            <TexCoords x="0" y="0" /><TexDims x="128" y="128" />
+                        </DynamicImage>
+                        <Window name="$parentNpc" inherits="WaystoneOption">
+                            <Size><AbsPoint x="141" y="30" /></Size>
+                            <Anchors><Anchor point="topright" relativePoint="topright" /></Anchors>
+                        </Window>
+                        <Label name="$parentXLabel" inherits="WaystoneCaption">
+                            <Size><AbsPoint x="22" y="34" /></Size>
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="36" /></Anchor></Anchors>
+                        </Label>
+                        <EditBox name="$parentX" inherits="WaystoneField" taborder="1" maxchars="32">
+                            <Size><AbsPoint x="164" y="34" /></Size>
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="24" y="36" /></Anchor></Anchors>
+                        </EditBox>
+                        <Label name="$parentYLabel" inherits="WaystoneCaption">
+                            <Size><AbsPoint x="22" y="34" /></Size>
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="216" y="36" /></Anchor></Anchors>
+                        </Label>
+                        <EditBox name="$parentY" inherits="WaystoneField" taborder="2" maxchars="12">
+                            <Size><AbsPoint x="164" y="34" /></Size>
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="240" y="36" /></Anchor></Anchors>
+                        </EditBox>
+                        <Label name="$parentNameLabel" inherits="WaystoneHelpLabel" font="font_clear_medium_bold">
+                            <Size><AbsPoint x="244" y="26" /></Size>
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="81" /></Anchor></Anchors>
+                        </Label>
+                        <EditBox name="$parentName" inherits="WaystoneField" taborder="3" maxchars="128">
+                            <Size><AbsPoint x="404" y="34" /></Size>
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="112" /></Anchor></Anchors>
+                        </EditBox>
+                        <Label name="$parentHeightLabel" inherits="WaystoneHelpLabel" font="font_clear_medium_bold">
+                            <Size><AbsPoint x="120" y="26" /></Size>
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="284" y="81" /></Anchor></Anchors>
+                        </Label>
+                        <EditBox name="$parentHeight" inherits="WaystoneField" taborder="4" maxchars="8">
+                            <Size><AbsPoint x="120" y="34" /></Size>
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="284" y="112" /></Anchor></Anchors>
+                        </EditBox>
+                        <Label name="$parentHint" inherits="WaystoneCaption" font="font_clear_small">
+                            <Size><AbsPoint x="404" y="26" /></Size>
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="150" /></Anchor></Anchors>
+                        </Label>
+                        <Label name="$parentTracking" inherits="WaystoneHelpLabel" font="font_clear_small" ellipsisOnCrop="true" warnOnTextCropped="false">
+                            <Size><AbsPoint x="250" y="20" /></Size>
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="187" /></Anchor></Anchors>
+                            <Color r="150" g="221" b="216" />
+                        </Label>
+                        <Label name="$parentTarget" inherits="WaystoneCaption" ellipsisOnCrop="true" warnOnTextCropped="false" ignoreFormattingTags="true">
+                            <Size><AbsPoint x="250" y="26" /></Size>
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="208" /></Anchor></Anchors>
+                        </Label>
+                        <Button name="$parentShare" inherits="WaystoneTab" font="font_clear_medium">
+                            <Size><AbsPoint x="70" y="36" /></Size>
+                            <Anchors><Anchor point="topright" relativePoint="topright"><AbsPoint x="-74" y="193" /></Anchor></Anchors>
+                            <EventHandlers>
+                                <EventHandler event="OnLButtonUp" function="Waystone.Panel.Share" />
+                                <EventHandler event="OnMouseOver" function="Waystone.Panel.Help" />
+                                <EventHandler event="OnMouseOverEnd" function="Waystone.Panel.HideTip" />
+                            </EventHandlers>
+                        </Button>
+                        <Button name="$parentClear" inherits="WaystoneTab" font="font_clear_medium">
+                            <Size><AbsPoint x="66" y="36" /></Size>
+                            <Anchors><Anchor point="topright" relativePoint="topright"><AbsPoint x="0" y="193" /></Anchor></Anchors>
+                            <EventHandlers><EventHandler event="OnLButtonUp" function="Waystone.Panel.Clear" /></EventHandlers>
+                        </Button>
+                        <Button name="$parentHere" inherits="EA_Button_DefaultResizeable" font="font_clear_medium">
+                            <Size><AbsPoint x="160" y="42" /></Size>
+                            <Anchors><Anchor point="bottomleft" relativePoint="bottomleft" /></Anchors>
+                            <EventHandlers>
+                                <EventHandler event="OnLButtonUp" function="Waystone.Panel.PlaceHere" />
+                                <EventHandler event="OnMouseOver" function="Waystone.Panel.Help" />
+                                <EventHandler event="OnMouseOverEnd" function="Waystone.Panel.HideTip" />
+                            </EventHandlers>
+                        </Button>
+                        <Button name="$parentGo" inherits="EA_Button_DefaultResizeable" font="font_clear_medium_bold">
+                            <Size><AbsPoint x="218" y="42" /></Size>
+                            <Anchors><Anchor point="bottomright" relativePoint="bottomright" /></Anchors>
+                            <EventHandlers><EventHandler event="OnLButtonUp" function="Waystone.Panel.Submit" /></EventHandlers>
+                        </Button>
+                    </Windows>
+                </Window>
+                <Window name="$parentDirectory" handleinput="true" popable="false" show="false">
+                    <Size><AbsPoint x="426" y="310" /></Size>
+                    <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="27" y="153" /></Anchor></Anchors>
+                    <Windows>
+                        <DynamicImage name="$parentRule" texture="Waystone_Panel" handleinput="false">
+                            <Size><AbsPoint x="2" y="235" /></Size>
+                            <Anchors><Anchor point="top" relativePoint="top"><AbsPoint x="0" y="4" /></Anchor></Anchors>
+                            <TexCoords x="239" y="101" /><TexDims x="2" y="32" />
+                        </DynamicImage>
+                        <Button name="$parentItem1" inherits="WaystoneCategory">
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="0" /></Anchor></Anchors>
+                        </Button>
+                        <Button name="$parentItem2" inherits="WaystoneCategory">
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="27" /></Anchor></Anchors>
+                        </Button>
+                        <Button name="$parentItem3" inherits="WaystoneCategory">
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="54" /></Anchor></Anchors>
+                        </Button>
+                        <Button name="$parentItem4" inherits="WaystoneCategory">
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="81" /></Anchor></Anchors>
+                        </Button>
+                        <Button name="$parentItem5" inherits="WaystoneCategory">
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="108" /></Anchor></Anchors>
+                        </Button>
+                        <Button name="$parentItem6" inherits="WaystoneCategory">
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="135" /></Anchor></Anchors>
+                        </Button>
+                        <Button name="$parentItem7" inherits="WaystoneCategory">
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="162" /></Anchor></Anchors>
+                        </Button>
+                        <Button name="$parentItem8" inherits="WaystoneCategory">
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="189" /></Anchor></Anchors>
+                        </Button>
+                        <Button name="$parentItem9" inherits="WaystoneCategory">
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="216" /></Anchor></Anchors>
+                        </Button>
+                        <Button name="$parentItem10" inherits="WaystoneCategory">
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="221" y="0" /></Anchor></Anchors>
+                        </Button>
+                        <Button name="$parentItem11" inherits="WaystoneCategory">
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="221" y="27" /></Anchor></Anchors>
+                        </Button>
+                        <Button name="$parentItem12" inherits="WaystoneCategory">
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="221" y="54" /></Anchor></Anchors>
+                        </Button>
+                        <Button name="$parentItem13" inherits="WaystoneCategory">
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="221" y="81" /></Anchor></Anchors>
+                        </Button>
+                        <Button name="$parentItem14" inherits="WaystoneCategory">
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="221" y="108" /></Anchor></Anchors>
+                        </Button>
+                        <Button name="$parentItem15" inherits="WaystoneCategory">
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="221" y="135" /></Anchor></Anchors>
+                        </Button>
+                        <Button name="$parentItem16" inherits="WaystoneCategory">
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="221" y="162" /></Anchor></Anchors>
+                        </Button>
+                        <Button name="$parentItem17" inherits="WaystoneCategory">
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="221" y="189" /></Anchor></Anchors>
+                        </Button>
+                        <Button name="$parentItem18" inherits="WaystoneCategory">
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="221" y="216" /></Anchor></Anchors>
+                        </Button>
+                        <Label name="$parentEmpty" inherits="WaystoneCaption" textalign="center" show="false">
+                            <Size><AbsPoint x="404" y="30" /></Size>
+                            <Anchors><Anchor point="top" relativePoint="top"><AbsPoint x="0" y="102" /></Anchor></Anchors>
+                        </Label>
+                        <Label name="$parentCaption" inherits="WaystoneCaption">
+                            <Size><AbsPoint x="66" y="34" /></Size>
+                            <Anchors><Anchor point="bottomleft" relativePoint="bottomleft"><AbsPoint x="14" y="-4" /></Anchor></Anchors>
+                        </Label>
+                        <EditBox name="$parentSearch" inherits="EA_EditBox_DefaultFrame" font="font_clear_medium" maxchars="40">
+                            <Size><AbsPoint x="294" y="34" /></Size>
+                            <Anchors><Anchor point="bottomleft" relativePoint="bottomleft"><AbsPoint x="84" y="-4" /></Anchor></Anchors>
+                            <TextOffset x="8" y="5" />
+                            <EventHandlers>
+                                <EventHandler event="OnTextChanged" function="Waystone.Panel.FilterCategories" />
+                                <EventHandler event="OnKeyEscape" function="Waystone.Panel.Destination" />
+                                <EventHandler event="OnKeyEnter" function="Waystone.Panel.FirstCategory" />
+                            </EventHandlers>
+                        </EditBox>
+                        <Button name="$parentClear" inherits="WaystoneTab" font="font_clear_medium">
+                            <Size><AbsPoint x="32" y="34" /></Size>
+                            <Anchors><Anchor point="bottomright" relativePoint="bottomright"><AbsPoint x="-11" y="-4" /></Anchor></Anchors>
+                            <EventHandlers><EventHandler event="OnLButtonUp" function="Waystone.Panel.ClearCategories" /></EventHandlers>
+                        </Button>
+                    </Windows>
+                </Window>
+                <Window name="$parentZones" handleinput="true" popable="false" show="false">
+                    <Size><AbsPoint x="404" y="310" /></Size>
+                    <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="38" y="153" /></Anchor></Anchors>
+                    <EventHandlers>
+                        <EventHandler event="OnMouseWheel" function="Waystone.Panel.ZoneWheel" />
+                    </EventHandlers>
+                    <Windows>
+                        <Button name="$parentBack" inherits="EA_Button_DefaultResizeable" font="font_clear_medium" show="false">
+                            <Size><AbsPoint x="144" y="42" /></Size>
+                            <Anchors><Anchor point="bottom" relativePoint="bottom" /></Anchors>
+                            <EventHandlers><EventHandler event="OnLButtonUp" function="Waystone.Panel.Destination" /></EventHandlers>
+                        </Button>
+                        <Button name="$parentNearest" inherits="EA_Button_DefaultResizeable" font="font_clear_medium_bold" show="false">
+                            <Size><AbsPoint x="144" y="42" /></Size>
+                            <Anchors><Anchor point="bottom" relativePoint="bottom" /></Anchors>
+                            <EventHandlers>
+                                <EventHandler event="OnLButtonUp" function="Waystone.Panel.Nearest" />
+                                <EventHandler event="OnMouseOver" function="Waystone.Panel.Help" />
+                                <EventHandler event="OnMouseOverEnd" function="Waystone.Panel.HideTip" />
+                            </EventHandlers>
+                        </Button>
+                        <Label name="$parentLocate" inherits="WaystoneCaption" font="font_clear_small" show="false"
+                               textAutoFitMinScale="0.8" ellipsisOnCrop="true" warnOnTextCropped="false">
+                            <Size><AbsPoint x="404" y="32" /></Size>
+                            <Anchors><Anchor point="topleft" relativePoint="topleft" /></Anchors>
+                            <Color r="255" g="215" b="129" />
+                        </Label>
+                        <EditBox name="$parentSearch" inherits="EA_EditBox_DefaultFrame" font="font_clear_medium" maxchars="50">
+                            <Size><AbsPoint x="265" y="32" /></Size>
+                            <Anchors><Anchor point="topleft" relativePoint="topleft" /></Anchors>
+                            <TextOffset x="8" y="4" />
+                            <EventHandlers>
+                                <EventHandler event="OnTextChanged" function="Waystone.Panel.FilterZones" />
+                                <EventHandler event="OnKeyEscape" function="Waystone.Panel.Back" />
+                                <EventHandler event="OnKeyEnter" function="Waystone.Panel.ChooseFirst" />
+                            </EventHandlers>
+                        </EditBox>
+                        <Button name="$parentClear" inherits="WaystoneTab" font="font_clear_medium">
+                            <Size><AbsPoint x="32" y="32" /></Size>
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="266" y="0" /></Anchor></Anchors>
+                            <EventHandlers><EventHandler event="OnLButtonUp" function="Waystone.Panel.ClearSearch" /></EventHandlers>
+                        </Button>
+                        <Button name="$parentRow1" inherits="WaystoneZoneRow">
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="41" /></Anchor></Anchors>
+                        </Button>
+                        <Button name="$parentRow2" inherits="WaystoneZoneRow">
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="70" /></Anchor></Anchors>
+                        </Button>
+                        <Button name="$parentRow3" inherits="WaystoneZoneRow">
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="99" /></Anchor></Anchors>
+                        </Button>
+                        <Button name="$parentRow4" inherits="WaystoneZoneRow">
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="128" /></Anchor></Anchors>
+                        </Button>
+                        <Button name="$parentRow5" inherits="WaystoneZoneRow">
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="157" /></Anchor></Anchors>
+                        </Button>
+                        <Button name="$parentRow6" inherits="WaystoneZoneRow">
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="186" /></Anchor></Anchors>
+                        </Button>
+                        <Button name="$parentRow7" inherits="WaystoneZoneRow">
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="215" /></Anchor></Anchors>
+                        </Button>
+                        <Label name="$parentMerchantHint" inherits="WaystoneHelpLabel" font="font_clear_small" show="false">
+                            <Size><AbsPoint x="404" y="26" /></Size>
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="34" /></Anchor></Anchors>
+                            <Color r="255" g="214" b="130" />
+                        </Label>
+                        <Button name="$parentMerchant1" inherits="WaystoneMerchantRow" show="false">
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="62" /></Anchor></Anchors>
+                        </Button>
+                        <Button name="$parentMerchant2" inherits="WaystoneMerchantRow" show="false">
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="124" /></Anchor></Anchors>
+                        </Button>
+                        <Button name="$parentMerchant3" inherits="WaystoneMerchantRow" show="false">
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="186" /></Anchor></Anchors>
+                        </Button>
+                        <Label name="$parentEmpty" inherits="WaystoneCaption" textalign="center" show="false">
+                            <Size><AbsPoint x="404" y="30" /></Size>
+                            <Anchors><Anchor point="center" relativePoint="center" /></Anchors>
+                        </Label>
+                        <Button name="$parentPrev" inherits="EA_Button_DefaultResizeable" font="font_clear_medium">
+                            <Size><AbsPoint x="120" y="42" /></Size>
+                            <Anchors><Anchor point="bottomleft" relativePoint="bottomleft" /></Anchors>
+                            <EventHandlers><EventHandler event="OnLButtonUp" function="Waystone.Panel.PrevPage" /></EventHandlers>
+                        </Button>
+                        <Label name="$parentPage" inherits="WaystoneCaption" font="font_clear_small" textalign="rightcenter" textAutoFitMinScale="0.8">
+                            <Size><AbsPoint x="106" y="32" /></Size>
+                            <Anchors><Anchor point="topright" relativePoint="topright" /></Anchors>
+                            <Color r="148" g="222" b="218" />
+                        </Label>
+                        <Button name="$parentNext" inherits="EA_Button_DefaultResizeable" font="font_clear_medium">
+                            <Size><AbsPoint x="120" y="42" /></Size>
+                            <Anchors><Anchor point="bottomright" relativePoint="bottomright" /></Anchors>
+                            <EventHandlers><EventHandler event="OnLButtonUp" function="Waystone.Panel.NextPage" /></EventHandlers>
+                        </Button>
+                    </Windows>
+                </Window>
+                <Window name="$parentOptions" handleinput="true" show="false" popable="false">
+                    <Size><AbsPoint x="404" y="310" /></Size>
+                    <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="38" y="153" /></Anchor></Anchors>
+                    <Windows>
+                        <Label name="$parentSize" inherits="WaystoneHelpLabel">
+                            <Size><AbsPoint x="160" y="36" /></Size>
+                            <Anchors><Anchor point="topleft" relativePoint="topleft" /></Anchors>
+                        </Label>
+                        <Button name="$parentSmaller" inherits="EA_Button_DefaultSmallSquare" font="font_clear_medium_bold" textalign="center">
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="264" y="5" /></Anchor></Anchors>
+                            <EventHandlers><EventHandler event="OnLButtonUp" function="Waystone.Panel.Smaller" /></EventHandlers>
+                        </Button>
+                        <Label name="$parentPercent" inherits="WaystoneCaption" textalign="center">
+                            <Size><AbsPoint x="80" y="36" /></Size>
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="292" y="0" /></Anchor></Anchors>
+                            <Color r="255" g="215" b="129" />
+                        </Label>
+                        <Button name="$parentLarger" inherits="EA_Button_DefaultSmallSquare" font="font_clear_medium_bold" textalign="center">
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="376" y="5" /></Anchor></Anchors>
+                            <EventHandlers><EventHandler event="OnLButtonUp" function="Waystone.Panel.Larger" /></EventHandlers>
+                        </Button>
+                        <Window name="$parentLauncher" inherits="WaystoneOption">
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="35" /></Anchor></Anchors>
+                        </Window>
+                        <Window name="$parentLocked" inherits="WaystoneOption">
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="60" /></Anchor></Anchors>
+                        </Window>
+                        <Window name="$parentClickThrough" inherits="WaystoneOption">
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="85" /></Anchor></Anchors>
+                        </Window>
+                        <Window name="$parentEta" inherits="WaystoneOption">
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="110" /></Anchor></Anchors>
+                        </Window>
+                        <DynamicImage name="$parentMarkerRule" texture="Waystone_Panel" handleinput="false">
+                            <Size><AbsPoint x="402" y="1" /></Size>
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="138" /></Anchor></Anchors>
+                            <TexCoords x="36" y="405" /><TexDims x="160" y="1" />
+                        </DynamicImage>
+                        <Window name="$parentGem" inherits="WaystoneOption">
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="141" /></Anchor></Anchors>
+                        </Window>
+                        <Window name="$parentFlames" inherits="WaystoneOption">
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="166" /></Anchor></Anchors>
+                        </Window>
+                        <Window name="$parentChime" inherits="WaystoneOption">
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="191" /></Anchor></Anchors>
+                        </Window>
+                        <DynamicImage name="$parentIntegrationRule" texture="Waystone_Panel" handleinput="false">
+                            <Size><AbsPoint x="402" y="1" /></Size>
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="219" /></Anchor></Anchors>
+                            <TexCoords x="36" y="405" /><TexDims x="160" y="1" />
+                        </DynamicImage>
+                        <Window name="$parentMMNavigator" inherits="WaystoneOption">
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="222" /></Anchor></Anchors>
+                            <EventHandlers>
+                                <EventHandler event="OnLButtonUp" function="Waystone.Panel.ToggleOption" />
+                                <EventHandler event="OnMouseOver" function="Waystone.Panel.Help" />
+                                <EventHandler event="OnMouseOverEnd" function="Waystone.Panel.HideTip" />
+                            </EventHandlers>
+                        </Window>
+                        <Button name="$parentDefaults" inherits="EA_Button_DefaultResizeable" font="font_clear_medium">
+                            <Size><AbsPoint x="180" y="42" /></Size>
+                            <Anchors><Anchor point="bottomleft" relativePoint="bottomleft" /></Anchors>
+                            <EventHandlers>
+                                <EventHandler event="OnLButtonUp" function="Waystone.Panel.Defaults" />
+                                <EventHandler event="OnMouseOver" function="Waystone.Panel.Help" />
+                                <EventHandler event="OnMouseOverEnd" function="Waystone.Panel.HideTip" />
+                            </EventHandlers>
+                        </Button>
+                        <Button name="$parentDone" inherits="EA_Button_DefaultResizeable" font="font_clear_medium_bold">
+                            <Size><AbsPoint x="180" y="42" /></Size>
+                            <Anchors><Anchor point="bottomright" relativePoint="bottomright" /></Anchors>
+                            <EventHandlers><EventHandler event="OnLButtonUp" function="Waystone.Panel.Close" /></EventHandlers>
+                        </Button>
+                    </Windows>
+                </Window>
+            </Windows>
+        </Window>
+    </Windows>
+</Interface>

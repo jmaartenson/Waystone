@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Interface xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../Interface.xsd">
+    <Assets>
+        <Texture name="Waystone_Arrow" file="Waystone_Arrow.tga" />
+        <Texture name="Waystone_Marker" file="Waystone_Marker.tga" />
+        <Texture name="Waystone_Flames" file="Waystone_Flames.tga" />
+    </Assets>
+    <Windows>
+        <DynamicImage name="WaystoneMapPinTemplate" texture="Waystone_Marker" show="false"
+                      handleinput="false" savesettings="false" layer="overlay">
+            <Size><AbsPoint x="34" y="34" /></Size>
+            <TexCoords x="0" y="0" /><TexDims x="128" y="128" />
+        </DynamicImage>
+        <Window name="WaystoneMarker" show="false" savesettings="false" handleinput="false" layer="secondary">
+            <Size><AbsPoint x="48" y="84" /></Size>
+            <Windows>
+                <DynamicImage name="$parentGem" texture="Waystone_Marker" handleinput="false">
+                    <Size><AbsPoint x="48" y="48" /></Size>
+                    <Anchors><Anchor point="bottom" relativePoint="bottom" relativeTo="$parent"><AbsPoint x="0" y="-36" /></Anchor></Anchors>
+                    <TexCoords x="0" y="0" />
+                    <TexDims x="128" y="128" />
+                </DynamicImage>
+            </Windows>
+        </Window>
+        <Window name="WaystoneFoot" show="false" savesettings="false" handleinput="false" layer="secondary">
+            <Size><AbsPoint x="2" y="2" /></Size>
+            <Windows>
+                <DynamicImage name="$parentFlames" texture="Waystone_Flames" handleinput="false">
+                    <Size><AbsPoint x="96" y="48" /></Size>
+                    <Anchors><Anchor point="center" relativePoint="bottom" relativeTo="$parent"><AbsPoint x="0" y="9" /></Anchor></Anchors>
+                    <TexCoords x="0" y="0" />
+                    <TexDims x="128" y="64" />
+                </DynamicImage>
+            </Windows>
+        </Window>
+        <Window name="WaystonePreview" show="false" handleinput="false" savesettings="false" layer="secondary" popable="false">
+            <Size><AbsPoint x="150" y="126" /></Size>
+            <Windows>
+                <DynamicImage name="$parentArrow" texture="Waystone_Arrow" handleinput="false">
+                    <Size><AbsPoint x="96" y="80" /></Size>
+                    <Anchors><Anchor point="top" relativePoint="top" /></Anchors>
+                    <TexCoords x="0" y="80" /><TexDims x="96" y="80" />
+                </DynamicImage>
+                <DynamicImage name="$parentBacking" texture="Waystone_Arrow" layer="background" handleinput="false">
+                    <Size><AbsPoint x="190" y="38" /></Size>
+                    <Anchors><Anchor point="bottom" relativePoint="bottom" /></Anchors>
+                    <TexCoords x="0" y="968" /><TexDims x="232" y="48" />
+                </DynamicImage>
+                <Label name="$parentTitle" font="font_clear_medium_bold" textalign="center" wordwrap="false" handleinput="false">
+                    <Size><AbsPoint x="150" y="38" /></Size>
+                    <Anchors><Anchor point="bottom" relativePoint="bottom" /></Anchors>
+                    <Color r="255" g="222" b="147" />
+                </Label>
+            </Windows>
+        </Window>
+        <Window name="WaystoneWindow" movable="true" handleinput="true" savesettings="true" layer="secondary" show="false" popable="false">
+            <Size><AbsPoint x="150" y="136" /></Size>
+            <Anchors>
+                <Anchor point="top" relativePoint="top" relativeTo="Root">
+                    <AbsPoint x="0" y="110" />
+                </Anchor>
+            </Anchors>
+            <EventHandlers>
+                <EventHandler event="OnLButtonDown" function="Waystone.Panel.ArrowDown" />
+                <EventHandler event="OnLButtonUp" function="Waystone.Panel.ArrowUp" />
+                <EventHandler event="OnRButtonUp" function="Waystone.ClearWaypoint" />
+                <EventHandler event="OnHidden" function="Waystone.OnHidden" />
+            </EventHandlers>
+            <Windows>
+                <DynamicImage name="$parentArrow" texture="Waystone_Arrow" handleinput="false">
+                    <Size><AbsPoint x="96" y="80" /></Size>
+                    <Anchors><Anchor point="top" relativePoint="top" relativeTo="$parent" /></Anchors>
+                    <TexCoords x="0" y="0" />
+                    <TexDims x="96" y="80" />
+                </DynamicImage>
+                <DynamicImage name="$parentBacking" texture="Waystone_Arrow" layer="background" handleinput="false">
+                    <Size><AbsPoint x="232" y="48" /></Size>
+                    <Anchors><Anchor point="bottom" relativePoint="bottom" relativeTo="$parent" /></Anchors>
+                    <TexCoords x="0" y="968" />
+                    <TexDims x="232" y="48" />
+                </DynamicImage>
+                <Label name="$parentTitle" font="font_clear_medium_bold" textalign="center" wordwrap="false" handleinput="false"
+                       ignoreFormattingTags="true" ellipsisOnCrop="true" warnOnTextCropped="false">
+                    <Size><AbsPoint x="190" y="22" /></Size>
+                    <Anchors>
+                        <Anchor point="top" relativePoint="top" relativeTo="$parentBacking">
+                            <AbsPoint x="0" y="3" />
+                        </Anchor>
+                    </Anchors>
+                    <Color r="255" g="222" b="147" />
+                </Label>
+                <Label name="$parentDestination" font="font_clear_small" textalign="center" wordwrap="false" handleinput="false"
+                       show="false" ignoreFormattingTags="true" textAutoFitMinScale="0.8" ellipsisOnCrop="true" warnOnTextCropped="false">
+                    <Size><AbsPoint x="272" y="20" /></Size>
+                    <Anchors><Anchor point="center" relativePoint="center" relativeTo="$parentBacking" /></Anchors>
+                    <Color r="150" g="221" b="216" />
+                </Label>
+                <Label name="$parentDistance" font="font_clear_medium" textAutoFitMinScale="0.7" textalign="center" wordwrap="false" handleinput="false">
+                    <Size><AbsPoint x="190" y="22" /></Size>
+                    <Anchors>
+                        <Anchor point="bottom" relativePoint="bottom" relativeTo="$parent">
+                            <AbsPoint x="0" y="-3" />
+                        </Anchor>
+                    </Anchors>
+                    <Color r="255" g="247" b="227" />
+                </Label>
+            </Windows>
+        </Window>
+    </Windows>
+</Interface>

@@ -1,0 +1,11 @@
+# Waystone changelog
+
+## 0.6.6 - 2026-12-27
+
+First public release.
+
+- Set a waypoint on any of 42 zone maps with a right-click, the compass button or `/way`.
+- Follow the arrow across connected zones. If you need a flight, the arrow points to a friendly flight master and keeps your final destination.
+- Search for gear, services, trainers and event heralds. A winged jewel and blue flames help you spot the NPC.
+- Share your waypoint in chat or follow a link from another player.
+- Adjust the arrow, markers and chime for each character. Enable MMNavigator compatibility to follow saved pins and warband orders.
