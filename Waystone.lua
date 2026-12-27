@@ -280,7 +280,7 @@ end
 function GPS.TargetUpdated(unit)
     local t, info = target, TargetInfo
     if not t or not t.listening or t.id then return end
-    if t.mailbox then
+    if t.mailbox or t.tunnel then
         local types = SystemData.TargetObjectType
         if not types or not types.STATIC or not info.UnitType or info:UnitType(unit) ~= types.STATIC then return end
     elseif not info:UnitIsNPC(unit) then
@@ -289,12 +289,14 @@ function GPS.TargetUpdated(unit)
     local id = info:UnitEntityId(unit)
     local name = info:UnitName(unit)
     if not name or type(id) ~= "number" or id <= 0 then return end
-    local clean = wstring.gsub(name, towstring("%^.*$"), towstring(""))
-    if wstring.lower(clean) == t.npc then
+    local clean = wstring.lower((wstring.gsub(name, towstring("%^.*$"), towstring(""))))
+    if clean == t.npc or clean == t.objectName then
         t.id = id
-        -- A mailbox's object anchor sits inside the box. Keep the jewel
-        -- projected above the flag while using the live ID for its base.
-        if t.mailbox and t.height and WorldToScreen then return end
+        -- A tunnel's native anchor is below the lip, even on hover.
+        if (t.mailbox or t.tunnel) and t.height and WorldToScreen then
+            t.noBase = t.tunnel ~= nil
+            return
+        end
         t.attached = true
         WindowSetShowing(marker, false)
         AttachWindowToWorldObject(marker, id)
@@ -381,16 +383,17 @@ local function placeFlames(t, visible, px, py, scale, elapsed)
     end
 end
 
-local function sizeMarker(rise)
+local function sizeMarker(rise, large)
     if GPS.settings.gem then
-        local size = math.floor(math.max(48, math.min(80, rise*0.2)))
-        if math.abs(size - gemSize) >= 3 or (size == 48 and gemSize ~= 48) then
+        local minimum = large and 72 or 48
+        local size = math.floor(math.max(minimum, math.min(large and 104 or 80, rise*0.2)))
+        if math.abs(size - gemSize) >= 3 or (size == minimum and gemSize ~= minimum) then
             WindowSetDimensions(marker .. "Gem", size, size)
             gemSize = size
         end
     end
     if not GPS.settings.flames then return end
-    local width = math.floor(math.max(54, math.min(480, rise*0.68)))
+    local width = math.floor(math.max(large and 108 or 54, math.min(480, rise*0.68)))
     if flameWidth and math.abs(width - flameWidth) < 5 then return end
     flameWidth = width
     local fire = foot .. "Flames"
@@ -407,15 +410,19 @@ local function projectMarker(t, elapsed)
     if t.attached and not flames and t.elapsed ~= 0 then return end
     local x, y, z = t.worldX - t.origin[1], t.worldY - t.origin[2], -t.height
     local scale = WindowGetScale(marker)
-    local rise = t.mailbox and 160 or 120
+    -- Project both markers from the lip so they follow the arch at any zoom.
+    local large = t.tunnel and t.tunnel.large
+    if t.tunnel then z = z - (large and 36 or 18) end
+    local rise = t.mailbox and 160 or (large and 240 or 120)
     local high, mx, my = WorldToScreen(x, y, z - rise)
     local visible, px, py = WorldToScreen(x, y, z)
     if high and visible then
-        sizeMarker(math.abs(py-my)/scale * (120/rise))
+        sizeMarker(math.abs(py-my)/scale * (t.mailbox and 0.75 or 1), large)
     elseif visible or high then
         -- When zoomed in, only part of the NPC may fit on screen.
-        local ok, _, other = WorldToScreen(x, y, z - (visible and 24 or rise-24))
-        if ok then sizeMarker(math.abs(other - (visible and py or my))*5/scale) end
+        local step = large and 48 or 24
+        local ok, _, other = WorldToScreen(x, y, z - (visible and step or rise-step))
+        if ok then sizeMarker(math.abs(other - (visible and py or my))*5/scale, large) end
     end
     if flames then placeFlames(t, visible, px, py, scale, elapsed) end
     if not t.attached then
@@ -641,7 +648,7 @@ local function startTracking(zone, previous)
     t.origin = origins[zone]
     t.elapsed, t.seconds, t.start, t.tried, t.retry, t.missed = 0, 0, -16384, 0, 0, 0
     -- Restore the arrow's full height after displaying a waiting plate.
-    WindowSetDimensions(window, 150, t.flights and 156 or 136)
+    WindowSetDimensions(window, 150, (t.flights or t.tunnel) and 156 or 136)
     applyArrow()
     RegisterEventHandler(events.PLAYER_POSITION_UPDATED, "Waystone.Move")
     if t.flights and events.INTERACT_SHOW_FLIGHTMASTER then
@@ -662,10 +669,10 @@ local function startTracking(zone, previous)
     end
 end
 
-local flightPlate = false
+local plate
 local function showDestination()
     local d = destination
-    if flightPlate then
+    if plate == "flight" then
         local area, name = GPS.ZoneName(d.zone), d.label or d.npcName
         local line = area
         if name and name ~= area then
@@ -677,6 +684,7 @@ local function showDestination()
         LabelSetText(window .. "Destination", towstring("To ") .. line)
     else
         LabelSetText(window .. "Title", d.label or d.coords)
+        if plate == "tunnel" then LabelSetText(window .. "Destination", towstring(d.mapPoint.tunnel.role)) end
     end
 end
 
@@ -685,16 +693,20 @@ local function route(zone, previous)
     local direct = GPS.Connected(d.zone, zone)
     local flights
     if not direct then flights = departures(zone) end
-    if flightPlate ~= (flights ~= nil) then
-        flightPlate = flights ~= nil
-        WindowSetDimensions(window .. "Backing", flightPlate and 322 or 232, flightPlate and 68 or 48)
-        WindowSetShowing(window .. "Destination", flightPlate)
-        if flightPlate then LabelSetText(window .. "Title", towstring("Flight master")) end
+    local tunnel = direct and d.mapPoint and d.mapPoint.tunnel
+    local mode = flights and "flight" or (tunnel and "tunnel" or nil)
+    if plate ~= mode then
+        plate = mode
+        WindowSetDimensions(window .. "Backing", plate and 322 or 232, plate and 68 or 48)
+        WindowSetDimensions(window .. "Title", tunnel and 272 or 190, 22)
+        WindowSetShowing(window .. "Destination", plate ~= nil)
+        if flights then LabelSetText(window .. "Title", towstring("Flight master")) end
     end
     showDestination()
     if direct then
         target = {zone=d.zone, worldX=d.worldX, worldY=d.worldY, height=d.height, npc=d.npc,
-            chimed=d.chimed, mailbox=d.preset == "L"}
+            chimed=d.chimed, mailbox=d.preset == "L", tunnel=tunnel,
+            objectName=tunnel and tunnel.objectName and wstring.lower(towstring(tunnel.objectName))}
     elseif flights then
         target = {flights=flights}
     else
@@ -753,6 +765,19 @@ function GPS.Update(elapsed)
     if t.near then projectMarker(t, elapsed) end
 end
 
+-- The first position after using a tunnel can precede the zone event.
+-- Crossings land on the other map. Warcamp tunnels land in the opposite
+-- half of the same map.
+local function atTunnelExit(t, x, y)
+    local maps = region[t.zone]
+    local exit = t.zone
+    if maps and #maps == 2 then exit = maps[1] == t.zone and maps[2] or maps[1] end
+    local o = origins[exit]
+    x, y = x - o[1], y - o[2]
+    if x < 0 or y < 0 or x >= 65536 or y >= 65536 then return false end
+    return exit ~= t.zone or (y < 32768) ~= (t.tunnel[2] < 32768)
+end
+
 function GPS.Move(x, y)
     local t = target
     if not t or t.waiting or t.arrived or type(x) ~= "number" or type(y) ~= "number" or (x == 0 and y == 0) then return end
@@ -762,6 +787,10 @@ function GPS.Move(x, y)
         if not t or t.waiting or t.arrived then return end
     end
     if t.x == x and t.y == y and t.positionZone == t.playerZone then return end
+    if t.tunnel and t.feet and t.feet <= 60 and atTunnelExit(t, x, y) then
+        GPS.ClearWaypoint()
+        return
+    end
     t.positionZone = t.playerZone
     if t.flights then chooseDeparture(t, x, y) end
     t.x, t.y = x, y
@@ -964,6 +993,7 @@ function GPS.SetPreset(kind, zone, spawn)
         end
     end
     local point = {zone=zone, x=spawn[1], y=spawn[2]}
+    if kind == "X" then point.tunnel = spawn end
     return setWaypoint(zone, point.x, point.y, spawn[4], spawn[3], point, true, kind, spawn.id)
 end
 
@@ -1040,14 +1070,18 @@ function GPS.SetNearestFlight(x, y)
     return ok, reason
 end
 
--- Only compare the filtered locations on the player's connected grid.
+-- Tunnels on the other side of a border are departures from that side.
+function GPS.InNearestRange(kind, zone, other)
+    return zone == other or (kind ~= "X" and GPS.Connected(zone, other))
+end
+
 function GPS.SetNearestPreset(matches, x, y)
     local zone = GameData.Player.zone
     x, y = playerPosition(zone, x, y)
     if not x then return false end
     local best, distance
     for _, entry in ipairs(matches) do
-        if GPS.Connected(zone, entry.id) then
+        if GPS.InNearestRange(entry.kind, zone, entry.id) then
             local o, s = origins[entry.id], entry.spawn
             local dx, dy = o[1]+s[1]-x, o[2]+s[2]-y
             local squared = dx*dx + dy*dy
@@ -1058,6 +1092,43 @@ function GPS.SetNearestPreset(matches, x, y)
     local ok, reason = GPS.SetPreset(best.kind, best.id, best.spawn)
     if ok then GPS.Move(x, y) end
     return ok, reason
+end
+
+local mapHint = mapPin .. "Hint"
+local pinLabel
+function GPS.HideMapLabel()
+    if not pinLabel then return end
+    pinLabel = nil
+    WindowSetShowing(mapHint, false)
+end
+
+-- The pin only updates while visible. Leave all mouse input and the
+-- shared tooltip to the map, including when a point is under the pin.
+function GPS.UpdateMapPin()
+    local over, mouse = SystemData.MouseOverWindow, SystemData.MousePosition
+    if not destination or not destination.mapPoint or not over or over.name ~= mapDisplay
+        or EA_Window_WorldMap.currentMap ~= destination.zone then return GPS.HideMapLabel() end
+    local left, top = WindowGetScreenPosition(mapPin)
+    if mouse.x < left or mouse.y < top then return GPS.HideMapLabel() end
+    local scale = WindowGetScale(mapPin)
+    if mouse.x >= left + 34*scale or mouse.y >= top + 34*scale then return GPS.HideMapLabel() end
+
+    local text = destination.label or destination.coords
+    if text == pinLabel then return end
+    pinLabel = text
+    LabelSetText(mapHint .. "Text", text)
+    local width = LabelGetTextDimensions(mapHint .. "Text") or 0
+    width = math.min(360, width > 0 and width or 360) + 24
+    WindowSetDimensions(mapHint, width, 34)
+    -- The map may be scaled independently. Clamp in the pin's UI units.
+    local x, y = WindowGetScreenPosition(mapDisplay)
+    local mapWidth = WindowGetDimensions(mapDisplay) * WindowGetScale(mapDisplay) / scale
+    local center = (left-x)/scale + 17
+    local offset = math.max(width/2-center, math.min(0, mapWidth-center-width/2))
+    local below = top-y < 38*scale
+    WindowClearAnchors(mapHint)
+    WindowAddAnchor(mapHint, below and "bottom" or "top", mapPin, below and "top" or "bottom", offset, below and 4 or -4)
+    WindowSetShowing(mapHint, true)
 end
 
 -- A single click-through child of the stock map. Keep the original map

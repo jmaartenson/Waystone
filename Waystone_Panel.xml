@@ -80,7 +80,7 @@
             </Windows>
         </Window>
         <Button name="WaystoneCategory" inherits="EA_Button_Default" textalign="leftcenter" font="font_clear_small" textAutoFitMinScale="1.0" show="false">
-            <Size><AbsPoint x="205" y="27" /></Size>
+            <Size><AbsPoint x="205" y="24" /></Size>
             <TextColors>
                 <Normal r="244" g="227" b="199" />
                 <NormalHighlit r="255" g="214" b="119" />
@@ -179,13 +179,13 @@
                     <TexCoords x="0" y="80" /><TexDims x="96" y="80" />
                 </DynamicImage>
                 <Label name="$parentHeading" inherits="WaystoneCaption" font="font_heading_default">
-                    <Size><AbsPoint x="114" y="34" /></Size>
+                    <Size><AbsPoint x="166" y="34" /></Size>
                     <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="118" y="21" /></Anchor></Anchors>
                     <Color r="255" g="217" b="143" />
                 </Label>
-                <Label name="$parentVersion" inherits="WaystoneCaption" font="font_clear_small" textAutoFitMinScale="0.8">
-                    <Size><AbsPoint x="48" y="23" /></Size>
-                    <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="239" y="29" /></Anchor></Anchors>
+                <Label name="$parentVersion" inherits="WaystoneCaption" font="font_clear_tiny" textalign="rightcenter" textAutoFitMinScale="0.8">
+                    <Size><AbsPoint x="72" y="18" /></Size>
+                    <Anchors><Anchor point="topright" relativePoint="topright"><AbsPoint x="-20" y="70" /></Anchor></Anchors>
                     <Color r="165" g="157" b="142" />
                 </Label>
                 <Label name="$parentZone" inherits="WaystoneCaption" textAutoFitMinScale="0.75" ellipsisOnCrop="true">
@@ -374,54 +374,60 @@
                             <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="0" /></Anchor></Anchors>
                         </Button>
                         <Button name="$parentItem2" inherits="WaystoneCategory">
-                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="27" /></Anchor></Anchors>
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="24" /></Anchor></Anchors>
                         </Button>
                         <Button name="$parentItem3" inherits="WaystoneCategory">
-                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="54" /></Anchor></Anchors>
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="48" /></Anchor></Anchors>
                         </Button>
                         <Button name="$parentItem4" inherits="WaystoneCategory">
-                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="81" /></Anchor></Anchors>
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="72" /></Anchor></Anchors>
                         </Button>
                         <Button name="$parentItem5" inherits="WaystoneCategory">
-                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="108" /></Anchor></Anchors>
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="96" /></Anchor></Anchors>
                         </Button>
                         <Button name="$parentItem6" inherits="WaystoneCategory">
-                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="135" /></Anchor></Anchors>
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="120" /></Anchor></Anchors>
                         </Button>
                         <Button name="$parentItem7" inherits="WaystoneCategory">
-                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="162" /></Anchor></Anchors>
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="144" /></Anchor></Anchors>
                         </Button>
                         <Button name="$parentItem8" inherits="WaystoneCategory">
-                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="189" /></Anchor></Anchors>
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="168" /></Anchor></Anchors>
                         </Button>
                         <Button name="$parentItem9" inherits="WaystoneCategory">
-                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="216" /></Anchor></Anchors>
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="192" /></Anchor></Anchors>
                         </Button>
                         <Button name="$parentItem10" inherits="WaystoneCategory">
-                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="221" y="0" /></Anchor></Anchors>
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="216" /></Anchor></Anchors>
                         </Button>
                         <Button name="$parentItem11" inherits="WaystoneCategory">
-                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="221" y="27" /></Anchor></Anchors>
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="221" y="0" /></Anchor></Anchors>
                         </Button>
                         <Button name="$parentItem12" inherits="WaystoneCategory">
-                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="221" y="54" /></Anchor></Anchors>
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="221" y="24" /></Anchor></Anchors>
                         </Button>
                         <Button name="$parentItem13" inherits="WaystoneCategory">
-                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="221" y="81" /></Anchor></Anchors>
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="221" y="48" /></Anchor></Anchors>
                         </Button>
                         <Button name="$parentItem14" inherits="WaystoneCategory">
-                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="221" y="108" /></Anchor></Anchors>
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="221" y="72" /></Anchor></Anchors>
                         </Button>
                         <Button name="$parentItem15" inherits="WaystoneCategory">
-                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="221" y="135" /></Anchor></Anchors>
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="221" y="96" /></Anchor></Anchors>
                         </Button>
                         <Button name="$parentItem16" inherits="WaystoneCategory">
-                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="221" y="162" /></Anchor></Anchors>
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="221" y="120" /></Anchor></Anchors>
                         </Button>
                         <Button name="$parentItem17" inherits="WaystoneCategory">
-                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="221" y="189" /></Anchor></Anchors>
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="221" y="144" /></Anchor></Anchors>
                         </Button>
                         <Button name="$parentItem18" inherits="WaystoneCategory">
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="221" y="168" /></Anchor></Anchors>
+                        </Button>
+                        <Button name="$parentItem19" inherits="WaystoneCategory">
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="221" y="192" /></Anchor></Anchors>
+                        </Button>
+                        <Button name="$parentItem20" inherits="WaystoneCategory">
                             <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="221" y="216" /></Anchor></Anchors>
                         </Button>
                         <Label name="$parentEmpty" inherits="WaystoneCaption" textalign="center" show="false">

@@ -14,6 +14,8 @@ Waystone.Categories = {
     {"Y", "Seasonal heralds"},
     {"K", "Upgrade merchants"},
     {"D", "Siege weapon merchants"},
+    {"I", "Rally masters"},
+    {"X", "Skaven tunnels"},
 }
 Waystone.Services = {
     ["A"] = { -- Craft supplies
@@ -883,6 +885,313 @@ Waystone.Services = {
             },
         },
     },
+    ["I"] = { -- Rally masters
+        [1] = {
+            [1] = {
+                {3281, 22485, 5826, "Durrig Olfrinson", id=1000778, role="Dwarf Chapter 5", title="Olfrinson's Outpost"},
+                {13095, 5754, 5783, "Murdogh Kadrikson", id=5321, role="Dwarf Chapter 6", title="Murdogh's Hold"},
+                {55455, 14843, 4744, "Barin Oathsmiter", id=4237, role="Dwarf Chapter 8", title="Reekmarsh Camp"},
+                {56148, 42050, 4800, "Droki Redbeard", id=10204, role="Dwarf Chapter 9", title="Oathhold"},
+                {38657, 43688, 4592, "Hamril Stoutheart", id=66160, role="Warcamp", title="Thurarikson's Warcamp"},
+            },
+            [2] = {
+                {10908, 39344, 6120, "Alethewn Stoutgut", id=10205, role="Dwarf Chapter 10", title="Norrikson's Excavation"},
+                {13149, 16903, 5504, "Skaf Copperstone", id=99675, role="Dwarf Chapter 11", title="Copperstone's River Crossing"},
+                {32981, 12467, 6040, "Dunhilda Grodrikdotr", id=86436, role="Dwarf Chapter 13", title="Dunhilda's Lads"},
+                {47416, 15438, 8344, "Athran Ironbeard", id=10202, role="Dwarf Chapter 14", title="Ironbeard's Assault"},
+                {15825, 33734, 5317, "Folgren Ironforger", id=66141, role="Warcamp", title="Dour Guard"},
+            },
+            [3] = {
+                {51151, 9986, 10071, "Ellamina Craghelm", id=3363, role="Dwarf Chapter 20", title="Craghelm's Hold"},
+                {34037, 19615, 11296, "Gargrim Oathgrund", id=10214, role="Dwarf Chapter 21", title="Oathgrund's Watch"},
+                {36601, 47529, 9928, "Gav Hallmundr", id=6990, role="Dwarf Chapter 22", title="Gav's Oathbearers"},
+                {47177, 6385, 9992, "Corsa Grimhammer", id=66179, role="Warcamp", title="Kargrund's Stand"},
+            },
+            [5] = {
+                {4949, 8054, 11696, "Zamgrund Lorkinson", id=1140, role="Dwarf Chapter 17", title="Lorkinson's Excavation"},
+                {12721, 25846, 11520, "Bari Hlavengr", id=10215, role="Dwarf Chapter 18", title="Palik Watch"},
+                {55416, 24820, 11278, "Dolgr Grinarson", id=401, role="Dwarf Chapter 19", title="Dragonslayer Ridge"},
+                {36552, 11753, 10672, "Dagren Ironshot", id=66187, role="Warcamp", title="Hammerstriker Point"},
+            },
+            [6] = {
+                {34892, 37198, 7000, "Rordin Ironmane", id=617, role="Dwarf Chapter 1", title="Mordrin's Anvil"},
+                {46007, 31476, 7257, "Krogan Redhammer", id=622, role="Dwarf Chapter 2", title="Redhammer Brewery"},
+                {54839, 17105, 8976, "Gorend Hammerfist", id=66180, role="Warcamp", title="Grudgekeg's Guard"},
+            },
+            [7] = {
+                {31345, 50264, 5636, "Thane Karrasteel", id=13405, role="Dwarf Chapter 7", title="Thane's Defense"},
+                {21960, 43119, 5120, "Borgrim Runecaller", id=66145, role="Warcamp", title="Goldpeak's Warcamp"},
+            },
+            [8] = {
+                {47587, 59832, 6080, "Varmir Proudrock", id=34217, role="Dwarf Chapter 12", title="Proudrock"},
+                {35318, 23074, 7420, "Thoren Hammerwall", id=66183, role="Warcamp", title="Odinadotr's Watch"},
+            },
+            [9] = {
+                {14143, 10926, 14648, "Skoragrin Drokison", id=1549, role="Dwarf Chapter 15", title="Kazad Gromar"},
+                {16708, 42358, 11574, "Furen Brazenbrow", id=1144, role="Dwarf Chapter 16", title="Hungry Troll Pub"},
+                {27008, 5127, 11608, "Balin Runeshield", id=66149, role="Warcamp", title="Gharvin's Brace"},
+            },
+            [11] = {
+                {7404, 25053, 6976, "Odarik Rorkisson", id=2691, role="Dwarf Chapter 3", title="Komar"},
+                {44489, 16579, 7424, "Captain Skalfson", id=2151, role="Dwarf Chapter 4", title="Skalfson's Watch"},
+            },
+            [62] = {
+                {28624, 32504, 10955, "Living Ancestor Gromdal", id=1003039, role="Capital", title=""},
+            },
+            [100] = {
+                {54894, 57744, 5966, "Captain Kleinke", id=126, role="Empire Chapter 4", title="Gotland Advance"},
+            },
+            [101] = {
+                {6336, 23174, 11718, "Siegmund Kraemer", id=3512, role="Empire Chapter 5", title="Suskarg"},
+                {17614, 53582, 5840, "Captain Oswin Breitenbach", id=4654, role="Empire Chapter 6", title="Felde Castle"},
+                {39801, 61653, 4136, "Captain Victor Krauss", id=66140, role="Warcamp", title="Blackbramble Hollow"},
+            },
+            [102] = {
+                {4679, 29320, 16775, "Captain Nuhr", id=5670, role="Empire Chapter 10", title="Nuhr's Crest"},
+                {9002, 58396, 15786, "Grizela Hirtzel", id=6451, role="Empire Chapter 11", title="Raven's End"},
+                {43220, 57307, 14384, "Konrad Riese", id=34717, role="Empire Chapter 12", title="Bitter Woods"},
+                {33771, 55253, 14173, "Gerhardt Brecht", id=66164, role="Warcamp", title="Dogbite Ridge"},
+            },
+            [103] = {
+                {19950, 62755, 13389, "Valdred Kaltenbach", id=15020, role="Empire Chapter 20", title="Kaltenbach Expedition"},
+                {53370, 45365, 13737, "Sigric Drakenhof", id=6182, role="Empire Chapter 21", title="Camp of the Faithful"},
+                {61124, 5474, 14464, "General Vogel", id=6928, role="Empire Chapter 22", title="Fires of Sigmar"},
+                {45178, 37111, 14769, "Drake Wernhold", id=66142, role="Warcamp", title="Tannebach's Doom"},
+            },
+            [105] = {
+                {13566, 56350, 14646, "Captain Lieberholz", id=6235, role="Empire Chapter 17", title="Lieberholz's Command"},
+                {14258, 49980, 13222, "Captain Becker", id=3040, role="Empire Chapter 18", title="Death's Cross"},
+                {27897, 24724, 13490, "Krasa Falkenheim", id=301, role="Empire Chapter 19", title="Knight's Watch"},
+                {15322, 37634, 13974, "Captain Reinold", id=66167, role="Warcamp", title="Westmark Barricade"},
+            },
+            [106] = {
+                {26081, 54263, 7830, "Eldred Krebs", id=109, role="Empire Chapter 1", title="Grimmenhagen Village"},
+                {21647, 27626, 5192, "Werner Fassbinder", id=539, role="Empire Chapter 2", title="Grey Lady Coaching Inn"},
+                {31927, 18519, 4806, "General Breuer", id=662, role="Empire Chapter 3", title="Breuer's Regiment"},
+                {28609, 19247, 5104, "Heinreich von Ghent", id=66159, role="Warcamp", title="Arnholdt's Company"},
+            },
+            [107] = {
+                {54371, 1945, 4820, "Sergeant Kraussner", id=4381, role="Empire Chapter 7", title="Kraussner 's Garrison"},
+                {32395, 26319, 4608, "Demona Gaertner", id=8381, role="Empire Chapter 8", title="Bohsenfels"},
+                {48997, 54225, 5864, "Liebert Naubhof", id=5894, role="Empire Chapter 9", title="Wolfenburg Inn"},
+            },
+            [108] = {
+                {61208, 9078, 7767, "Captain Melicent Drauwulf", id=35631, role="Empire Chapter 13", title="Hergig Landing"},
+                {45031, 43283, 9136, "Emil Trachsel", id=35623, role="Empire Chapter 14", title="One Tree Hill"},
+            },
+            [109] = {
+                {7732, 33893, 16304, "Elmeric Oberholzer", id=1567, role="Empire Chapter 15", title="Kreuznach"},
+                {18675, 15000, 22208, "Greta Machholt", id=1346, role="Empire Chapter 16", title="Reik River Observatory"},
+                {24294, 12571, 17255, "Ilsa von Rein", id=66165, role="Warcamp", title="Deathwatch Landing"},
+            },
+            [162] = {
+                {13427, 39705, 12288, "Bernward Schiefer", id=2001539, role="Capital", title=""},
+                {25781, 31825, 12559, "Captain Helbelinch", id=98807, role="Capital", title=""},
+                {19455, 37632, 12143, "Roland Kriegsworn", id=2001604, role="Capital", title=""},
+                {25308, 35691, 12347, "Roland Kriegsworn", id=2001604, role="Capital", title=""},
+                {30481, 28283, 12149, "Roland Kriegsworn", id=2001604, role="Capital", title=""},
+                {36557, 40093, 12153, "Roland Kriegsworn", id=2001604, role="Capital", title=""},
+            },
+            [200] = {
+                {48421, 13878, 8114, "Captain Talorith", id=190, role="High Elf Chapter 1", title="Moonrise Tower"},
+                {42751, 25817, 7066, "Kyrinn Silversea", id=1400, role="High Elf Chapter 2", title="Adunei"},
+                {43887, 49108, 4825, "Salia Everwind", id=66174, role="Warcamp", title="Tor Aendris"},
+            },
+            [201] = {
+                {59616, 11445, 5856, "Mathrin Leafwind", id=3060, role="High Elf Chapter 5", title="Mathrin's Watch"},
+                {38391, 14220, 5968, "Captain Nenthuil", id=3075, role="High Elf Chapter 6", title="Sorrowstrand"},
+                {52163, 38655, 7552, "Liradean Swiftarm", id=5771, role="High Elf Chapter 7", title="Skyblade's Hold"},
+                {46146, 41489, 6485, "Lathal Silversword", id=66144, role="Warcamp", title="Bladewatch"},
+            },
+            [202] = {
+                {27085, 9360, 8928, "Cirribhir Strongwing", id=180, role="High Elf Chapter 10", title="Fernwood"},
+                {59841, 9605, 11368, "Aeddriel Swiftspear", id=35333, role="High Elf Chapter 11", title="Grimwater"},
+                {45800, 34366, 6684, "Sethril Stillwater", id=35315, role="High Elf Chapter 12", title="Whisperwood"},
+                {42049, 54473, 5024, "Caelas Whitewave", id=66153, role="Warcamp", title="Gaen Mere"},
+            },
+            [203] = {
+                {49325, 51277, 13320, "Elralion Drakestar", id=86373, role="High Elf Chapter 21", title="Drakestar's Lament"},
+                {16320, 50130, 14368, "Aen Cinderblood", id=9944, role="High Elf Chapter 22", title="Asuryan's Reach"},
+                {29832, 38983, 9888, "Aethalas Flowingmane", id=66220, role="Warcamp", title="Conqueror's Descent"},
+            },
+            [205] = {
+                {61482, 21196, 5120, "Aenarma Fellwater", id=5491, role="High Elf Chapter 17", title="Caelanriol"},
+                {45761, 22213, 6440, "Hithandror Oakbrow", id=1782, role="High Elf Chapter 18", title="Oakbrow's Charge"},
+                {6731, 47278, 9272, "Haelynar Silverstar", id=743, role="High Elf Chapter 19", title="Spires of Vaul"},
+                {2331, 54760, 11408, "Prince Endhil", id=973, role="High Elf Chapter 20", title="Cinderblade"},
+                {1375, 24868, 4891, "Renth Goldleaf", id=66150, role="Warcamp", title="Drakewarden Keep"},
+            },
+            [206] = {
+                {52220, 1886, 4976, "Morithwen Nightwhisper", id=1445, role="High Elf Chapter 3", title="Blightsward"},
+                {49630, 32170, 6786, "Caduin Goldbough", id=2810, role="High Elf Chapter 4", title="Cliffs of Ushuru"},
+            },
+            [207] = {
+                {57019, 54290, 8325, "Faelyn Wildwind", id=9000099, role="Dungeon entrance", title="Hunter's Vale"},
+                {52088, 10465, 7536, "Andalian Windrider", id=14020, role="High Elf Chapter 8", title="Windrider Plain"},
+                {45688, 42113, 7736, "Ithiloen Truedale", id=4775, role="High Elf Chapter 9", title="Reaverspring"},
+            },
+            [208] = {
+                {52412, 4617, 8360, "Berliol Shadowseer", id=35293, role="High Elf Chapter 13", title="Thornvale Manor"},
+                {55684, 45179, 9264, "Menuthil Fargaze", id=36849, role="High Elf Chapter 14", title="Menuthil's Burden"},
+            },
+            [209] = {
+                {61497, 13240, 4680, "Aelthyan Brightblade", id=1577, role="High Elf Chapter 15", title="Goldenvale Manor"},
+                {20193, 18113, 6072, "Saelir Haleril", id=5510, role="High Elf Chapter 16", title="Haleril's Resolve"},
+                {36223, 25466, 6104, "Adrial Amberstaff", id=66170, role="Warcamp", title="Eataine Mustering"},
+            },
+        },
+        [2] = {
+            [1] = {
+                {20748, 7210, 5808, "Bonerender", id=4112, role="Greenskin Chapter 6", title="Bonerender's Bash"},
+                {24451, 25026, 6200, "Breaka da Big", id=66139, role="Warcamp", title="Morth's Mire"},
+            },
+            [2] = {
+                {16248, 5915, 6912, "Trug", id=1107, role="Greenskin Chapter 11", title="Trug's Hut"},
+                {46005, 45635, 4208, "Kazza", id=66163, role="Warcamp", title="Muggar's Choppaz"},
+            },
+            [3] = {
+                {23296, 35721, 10124, "Grimgork", id=1497, role="Greenskin Chapter 15", title="Red Dust Camp"},
+                {9761, 14532, 10568, "Mugash", id=1973, role="Greenskin Chapter 16", title="Da Great Big Food Pot"},
+                {18322, 60445, 9624, "Gasha", id=66171, role="Warcamp", title="Gudmud's Strong-Huts"},
+            },
+            [5] = {
+                {12209, 60247, 9634, "Slagrot", id=6237, role="Greenskin Chapter 17", title="Hot Foot Boyz"},
+                {14073, 42016, 11196, "Brugg One-Eye", id=7494, role="Greenskin Chapter 18", title="Da Scrappin' Camp"},
+                {56490, 45074, 11064, "Fudja Mudnose", id=8182, role="Greenskin Chapter 19", title="Da Big Bones"},
+                {37370, 59038, 10308, "Murk Skullsmasha", id=66136, role="Warcamp", title="Mudja's Warcamp"},
+            },
+            [6] = {
+                {58550, 38426, 6904, "Gorgor", id=281, role="Greenskin Chapter 4", title="Gorgor's Smash"},
+            },
+            [7] = {
+                {8749, 31041, 4229, "Nogaz", id=3188, role="Greenskin Chapter 5", title="Nogaz's Boyz"},
+                {32293, 59386, 5316, "Rottoof", id=3284, role="Greenskin Chapter 7", title="Rottoof's Mugz"},
+                {55984, 26751, 4396, "Malgrog", id=4482, role="Greenskin Chapter 8", title="Port of Barak Varr"},
+                {28249, 18356, 4352, "Mobash", id=8195, role="Greenskin Chapter 9", title="Mobash's Place"},
+                {39843, 44074, 5560, "Toofbreaka", id=66173, role="Warcamp", title="Foultooth's Warcamp"},
+            },
+            [8] = {
+                {4661, 52030, 5604, "Moogz", id=8943, role="Greenskin Chapter 10", title="Moogz's Brawl"},
+                {31317, 59085, 8259, "Drok Gunash", id=8181, role="Greenskin Chapter 12", title="Drok's Fist"},
+                {32340, 36446, 5529, "Gorthug", id=3692, role="Greenskin Chapter 13", title="Gorthug's Chew"},
+                {47842, 27234, 5194, "Skargor", id=8942, role="Greenskin Chapter 14", title="Da Big Burn"},
+                {32513, 9719, 7014, "Gark da Crusha", id=66155, role="Warcamp", title="Blackteef's Boyz"},
+            },
+            [9] = {
+                {51916, 58136, 10000, "Naguk", id=8187, role="Greenskin Chapter 20", title="Naguk's Cold Camp"},
+                {40478, 41411, 11568, "Gashfang", id=8186, role="Greenskin Chapter 21", title="Gashfang's Warband"},
+                {42941, 33669, 15002, "Badrot", id=6129, role="Greenskin Chapter 22", title="Badrot's Bashin' Place"},
+                {37280, 51947, 9626, "Naklag da Axa", id=66158, role="Warcamp", title="Krung's Scrappin' Spot"},
+            },
+            [11] = {
+                {33152, 53732, 6420, "Maggut", id=100, role="Greenskin Chapter 1", title="Skarzag's Stompin' Grounds"},
+                {17270, 53962, 6113, "Grokk", id=266, role="Greenskin Chapter 2", title="Da War Maker"},
+                {3743, 27551, 7258, "Splinta", id=2566, role="Greenskin Chapter 3", title="Komar"},
+                {7396, 18340, 8464, "Rotfoot da Picka", id=66156, role="Warcamp", title="Screeb's Stunty Killin' Camp"},
+            },
+            [61] = {
+                {33068, 31898, 10386, "Taugrek the Throttler", id=1004160, role="Capital", title=""},
+            },
+            [100] = {
+                {33966, 13123, 6520, "The Eidolon", id=15, role="Chaos Chapter 1", title="Unshackled Host"},
+                {36851, 32471, 5224, "Haldar", id=334, role="Chaos Chapter 2", title="Sorcerer's Axiom"},
+            },
+            [101] = {
+                {12997, 62297, 5520, "Gunvor", id=2303, role="Chaos Chapter 6", title="Felde"},
+                {42041, 39313, 4056, "Halza", id=2883, role="Chaos Chapter 8", title="Trovolek Advance"},
+                {54371, 16613, 8460, "Yggdren", id=3433, role="Chaos Chapter 9", title="Trollhaugen"},
+            },
+            [102] = {
+                {37365, 32386, 17888, "Urun", id=34454, role="Chaos Chapter 13", title="Bloodmarr"},
+                {49214, 20778, 17112, "Albodi the Scarred", id=34460, role="Chaos Chapter 14", title="Jaggedspine Ridge"},
+            },
+            [103] = {
+                {2865, 5517, 17230, "Larus", id=1456, role="Chaos Chapter 15", title="Deathchill"},
+                {13006, 47383, 14662, "Ydreda", id=6410, role="Chaos Chapter 16", title="Awakened Tempest"},
+                {23161, 31939, 14505, "Ruzia", id=66177, role="Warcamp", title="Seven Shades Creep"},
+            },
+            [105] = {
+                {6971, 10338, 14944, "Korzah the Exalted", id=7915, role="Chaos Chapter 17", title="Korzah's Assault"},
+                {48133, 4514, 16504, "Exalted Magus Thurik", id=6763, role="Chaos Chapter 18", title="Daemonfire"},
+                {44918, 48187, 15993, "Lord Xyshrenth", id=414, role="Chaos Chapter 19", title="Southern Breach"},
+                {44057, 37726, 14923, "Ruekl the Blinding", id=66137, role="Warcamp", title="Ravensworn"},
+            },
+            [106] = {
+                {41946, 851, 4797, "Volshehk", id=395, role="Chaos Chapter 3", title="Death's Brink"},
+                {57715, 19821, 7046, "Authun Skandsen", id=2231, role="Chaos Chapter 4", title="Authun's Host"},
+                {40842, 4912, 4794, "Vandred Borgisson", id=66146, role="Warcamp", title="Blessed Gathering"},
+            },
+            [107] = {
+                {7861, 27219, 5048, "Turaanos", id=2253, role="Chaos Chapter 5", title="Ferlangen"},
+                {53378, 12237, 5144, "Kournar the Chosen", id=549, role="Chaos Chapter 7", title="Kournar's Encampment"},
+                {29261, 5599, 4960, "Geirvec Holvan", id=66148, role="Warcamp", title="Raven's Edge"},
+            },
+            [108] = {
+                {3116, 29957, 6886, "Vul'toren", id=34262, role="Chaos Chapter 10", title="Goblin's Head Coaching Inn"},
+                {16201, 3895, 11360, "Arinbjorn", id=4445, role="Chaos Chapter 11", title="Witches' Hollow"},
+                {42773, 4731, 11180, "Ulvarin", id=34897, role="Chaos Chapter 12", title="Volgen"},
+                {21586, 6834, 11960, "Thelus Scarhand", id=66154, role="Warcamp", title="Hellfang Ridge"},
+            },
+            [109] = {
+                {48572, 8647, 16400, "Astryth the Reaver", id=7918, role="Chaos Chapter 20", title="Mark of the Reaver"},
+                {45465, 34582, 17424, "Chieftain Vanik", id=3474, role="Chaos Chapter 21", title="Vanik's Horde"},
+                {34874, 53606, 16380, "Khyathor", id=5821, role="Chaos Chapter 22", title="The Inevitable Fire"},
+                {40061, 30863, 16424, "Wulvanr", id=66168, role="Warcamp", title="Darkstone Vantage"},
+            },
+            [161] = {
+                {38423, 52810, 16921, "Ashkarn, Stalwart of Change", id=2001603, role="Capital", title=""},
+                {30216, 36299, 16869, "Gansi Agmundr", id=98662, role="Capital", title=""},
+                {21797, 35138, 16218, "Mokai Warp-Changed", id=2001547, role="Capital", title=""},
+            },
+            [200] = {
+                {10350, 19252, 7986, "Master Kaltarn", id=232, role="Dark Elf Chapter 1", title="Nemesis Landing"},
+                {13217, 31245, 7756, "Akrana", id=2158, role="Dark Elf Chapter 2", title="Akrana's Storm"},
+                {12698, 51750, 9066, "Kulvorath Bloodhand", id=2159, role="Dark Elf Chapter 3", title="Poisonblade Heath"},
+                {25564, 57593, 4700, "Kelath Darkspear", id=66151, role="Warcamp", title="Cynathai Span"},
+            },
+            [201] = {
+                {36317, 8952, 5744, "Lord Yldrian", id=2617, role="Dark Elf Chapter 5", title="Ruins of Anlec"},
+                {5599, 10500, 5936, "Harodir", id=2616, role="Dark Elf Chapter 6", title="Sundered Strand"},
+                {18019, 37511, 6488, "Ralkuth", id=2615, role="Dark Elf Chapter 7", title="Ralkuth's Return"},
+                {24186, 50662, 7172, "Terathal Shardblade", id=66147, role="Warcamp", title="Oath's End"},
+            },
+            [202] = {
+                {5276, 12486, 3887, "Ilries Stillfury", id=4626, role="Dark Elf Chapter 10", title="Burnwood"},
+                {23387, 24232, 6268, "Sarava Scornblade", id=21026, role="Dark Elf Chapter 11", title="Scornblade's Siege"},
+                {4919, 45548, 4248, "Devak Bloodbane", id=4030, role="Dark Elf Chapter 12", title="Jade Coast"},
+                {17465, 53853, 3843, "Varil Shadowsage", id=66143, role="Warcamp", title="Isha's Fall"},
+            },
+            [203] = {
+                {1124, 23868, 5995, "Thalyn Marr", id=1503, role="Dark Elf Chapter 15", title="Crimson Scar"},
+                {45881, 7462, 3768, "Velathor Lashstrider", id=1515, role="Dark Elf Chapter 16", title="Drakeshadow"},
+                {28752, 24151, 6312, "Cael Bloodwind", id=66181, role="Warcamp", title="Conqueror's Watch"},
+            },
+            [205] = {
+                {1425, 11189, 4088, "Taenia Scarletmoon", id=7815, role="Dark Elf Chapter 17", title="Saruthil's Wake"},
+                {27709, 16878, 4776, "Taromir Sarath", id=5949, role="Dark Elf Chapter 18", title="Taromir's Malice"},
+                {52321, 48326, 10115, "Hyethan Baneblade", id=785, role="Dark Elf Chapter 19", title="Celrath Pass"},
+                {52179, 45221, 9996, "Galith Shattershield", id=66138, role="Warcamp", title="Drakeslayer Hold"},
+            },
+            [206] = {
+                {18673, 25311, 10052, "General Malagurn", id=2492, role="Dark Elf Chapter 4", title="Malagurn's Charge"},
+            },
+            [207] = {
+                {4950, 9850, 6456, "Baromad Drakanth", id=3743, role="Dark Elf Chapter 8", title="Brokenblade"},
+                {14337, 37656, 6464, "Kesida Garalond", id=7823, role="Dark Elf Chapter 9", title="Goldmead"},
+                {26420, 33025, 8438, "Iliya Thornspine", id=9000102, role="Dungeon entrance", title="Hunter's Vale"},
+            },
+            [208] = {
+                {11078, 6590, 4416, "Morithia Shadowblight", id=7812, role="Dark Elf Chapter 13", title="Knife's Edge"},
+                {8282, 33944, 3736, "Kyaran Noth", id=7821, role="Dark Elf Chapter 14", title="Kyaran's Advance"},
+            },
+            [209] = {
+                {2266, 55521, 7216, "Hellis Vileclaw", id=1049, role="Dark Elf Chapter 20", title="Honor's Scourge"},
+                {21702, 44673, 6224, "Hathdror Lightslayer", id=1026, role="Dark Elf Chapter 21", title="Lightslayer's Umbrage"},
+                {43569, 43575, 5376, "Morelan Darkslayer", id=42470, role="Dark Elf Chapter 22", title="Asuryan's End"},
+                {28050, 42551, 5184, "Voruk Soulreaper", id=66157, role="Warcamp", title="Ebonhold Watch"},
+            },
+        },
+    },
     ["J"] = { -- Talisman merchants
         [1] = {
             [62] = {
@@ -1659,6 +1968,70 @@ Waystone.Services = {
             },
             [161] = {
                 {27953, 43265, 17017, "Keeper Wrathwind", id=32582},
+            },
+        },
+    },
+    ["X"] = { -- Skaven tunnels
+        [1] = {
+            [1] = {
+                {38915, 36315, 3640, "Damp Skaven Tunnel", id=98845, role="To Barak Varr", title="Two-way crossing", large=true},
+                {27131, 40800, 3721, "Mossy Skaven Tunnel", id=99667, role="To Barak Varr", title="Two-way crossing", objectName="Kadrin Mines Entrance", large=true},
+                {16377, 41547, 3736, "Withered Skaven Tunnel", id=100132, role="To Barak Varr", title="Two-way crossing", large=true},
+            },
+            [2] = {
+                {37375, 53309, 4872, "Damp Skaven Tunnel", id=98845, role="To Black Fire Pass", title="Two-way crossing", large=true},
+                {23730, 60546, 8297, "Mossy Skaven Tunnel", id=99667, role="To Black Fire Pass", title="Two-way crossing", objectName="Kadrin Mines Entrance", large=true},
+                {26943, 46593, 5592, "Withered Skaven Tunnel", id=100132, role="To Black Fire Pass", title="Two-way crossing", large=true},
+            },
+            [3] = {
+                {51613, 11919, 9972, "Skaven Tunnel", id=71000, role="One-way south to Greyshard Cliffs", title="From the Order warcamp", objectName="One-way Tunnel South"},
+            },
+            [7] = {
+                {45677, 36515, 4168, "Damp Skaven Tunnel", id=98845, role="To Marshes of Madness", title="Two-way crossing", large=true},
+                {31991, 41927, 4809, "Mossy Skaven Tunnel", id=99667, role="To Marshes of Madness", title="Two-way crossing", objectName="Kadrin Mines Entrance", large=true},
+                {24255, 32267, 5344, "Withered Skaven Tunnel", id=100132, role="To Marshes of Madness", title="Two-way crossing", large=true},
+            },
+            [8] = {
+                {27501, 26535, 5735, "Damp Skaven Tunnel", id=98845, role="To The Badlands", title="Two-way crossing", large=true},
+                {20417, 23596, 5270, "Mossy Skaven Tunnel", id=99667, role="To The Badlands", title="Two-way crossing", objectName="Kadrin Mines Entrance", large=true},
+                {18413, 14530, 6548, "Withered Skaven Tunnel", id=100132, role="To The Badlands", title="Two-way crossing", large=true},
+            },
+            [9] = {
+                {21975, 3303, 12602, "Damp Skaven Tunnel", id=98845, role="One-way south to Snow Pass", title="From the Order warcamp"},
+            },
+            [201] = {
+                {49668, 45108, 6976, "Cave", id=242, role="One-way to Ellyrion", title="Bladewatch to Shining Meadow", objectName="Portal"},
+            },
+        },
+        [2] = {
+            [1] = {
+                {38915, 36315, 3640, "Damp Skaven Tunnel", id=98845, role="To Barak Varr", title="Two-way crossing", large=true},
+                {27131, 40800, 3721, "Mossy Skaven Tunnel", id=99667, role="To Barak Varr", title="Two-way crossing", objectName="Kadrin Mines Entrance", large=true},
+                {16377, 41547, 3736, "Withered Skaven Tunnel", id=100132, role="To Barak Varr", title="Two-way crossing", large=true},
+            },
+            [2] = {
+                {37375, 53309, 4872, "Damp Skaven Tunnel", id=98845, role="To Black Fire Pass", title="Two-way crossing", large=true},
+                {23730, 60546, 8297, "Mossy Skaven Tunnel", id=99667, role="To Black Fire Pass", title="Two-way crossing", objectName="Kadrin Mines Entrance", large=true},
+                {26943, 46593, 5592, "Withered Skaven Tunnel", id=100132, role="To Black Fire Pass", title="Two-way crossing", large=true},
+            },
+            [3] = {
+                {13908, 56742, 9437, "Skaven Tunnel", id=71001, role="One-way north to Brokefoot Ridge", title="From the Destruction warcamp", objectName="One-way Tunnel North"},
+            },
+            [7] = {
+                {45677, 36515, 4168, "Damp Skaven Tunnel", id=98845, role="To Marshes of Madness", title="Two-way crossing", large=true},
+                {31991, 41927, 4809, "Mossy Skaven Tunnel", id=99667, role="To Marshes of Madness", title="Two-way crossing", objectName="Kadrin Mines Entrance", large=true},
+                {24255, 32267, 5344, "Withered Skaven Tunnel", id=100132, role="To Marshes of Madness", title="Two-way crossing", large=true},
+            },
+            [8] = {
+                {27501, 26535, 5735, "Damp Skaven Tunnel", id=98845, role="To The Badlands", title="Two-way crossing", large=true},
+                {20417, 23596, 5270, "Mossy Skaven Tunnel", id=99667, role="To The Badlands", title="Two-way crossing", objectName="Kadrin Mines Entrance", large=true},
+                {18413, 14530, 6548, "Withered Skaven Tunnel", id=100132, role="To The Badlands", title="Two-way crossing", large=true},
+            },
+            [9] = {
+                {45270, 55597, 10333, "Mossy Skaven Tunnel", id=99667, role="One-way north to Peak Pass", title="From the Destruction warcamp", objectName="Kadrin Mines Entrance"},
+            },
+            [201] = {
+                {21970, 55091, 6991, "Cave", id=242, role="One-way to Ellyrion", title="Oath's End to Aenarion's Walk", objectName="Portal"},
             },
         },
     },

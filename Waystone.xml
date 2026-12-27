@@ -6,11 +6,31 @@
         <Texture name="Waystone_Flames" file="Waystone_Flames.tga" />
     </Assets>
     <Windows>
-        <DynamicImage name="WaystoneMapPinTemplate" texture="Waystone_Marker" show="false"
-                      handleinput="false" savesettings="false" layer="overlay">
+        <Window name="WaystoneMapPinTemplate" show="false" handleinput="false" savesettings="false" layer="overlay">
             <Size><AbsPoint x="34" y="34" /></Size>
-            <TexCoords x="0" y="0" /><TexDims x="128" y="128" />
-        </DynamicImage>
+            <EventHandlers>
+                <EventHandler event="OnUpdate" function="Waystone.UpdateMapPin" />
+                <EventHandler event="OnHidden" function="Waystone.HideMapLabel" />
+            </EventHandlers>
+            <Windows>
+                <DynamicImage name="$parentGem" texture="Waystone_Marker" handleinput="false">
+                    <Size><AbsPoint x="34" y="34" /></Size>
+                    <Anchors><Anchor point="center" relativePoint="center" /></Anchors>
+                    <TexCoords x="0" y="0" /><TexDims x="128" y="128" />
+                </DynamicImage>
+                <Window name="$parentHint" show="false" handleinput="false" layer="overlay">
+                    <Windows>
+                        <Window name="$parentBackground" inherits="EA_Window_DefaultTooltipBackground" handleinput="false" />
+                        <Label name="$parentText" font="font_clear_medium_bold" textalign="center" handleinput="false"
+                               wordwrap="false" ignoreFormattingTags="true" ellipsisOnCrop="true" warnOnTextCropped="false">
+                            <Size><AbsPoint x="360" y="24" /></Size>
+                            <Anchors><Anchor point="center" relativePoint="center" /></Anchors>
+                            <Color r="255" g="222" b="147" />
+                        </Label>
+                    </Windows>
+                </Window>
+            </Windows>
+        </Window>
         <Window name="WaystoneMarker" show="false" savesettings="false" handleinput="false" layer="secondary">
             <Size><AbsPoint x="48" y="84" /></Size>
             <Windows>

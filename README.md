@@ -8,13 +8,17 @@ Unzip the Waystone folder into `Interface\AddOns`.
 
 ## Use
 
-Click the compass or type `/way` to open Waystone. You can enter coordinates, search for an NPC or right-click a spot on the map to set a waypoint.
+Click the compass or type `/way` to open Waystone. You can enter coordinates, search for an NPC or right-click a spot on the map to set a waypoint. Hover over the map pin to see the waypoint's name or, if it's unnamed, its coordinates.
 
 **To clear a waypoint**, right-click the arrow or choose **Clear waypoint** from the compass menu. You can also click **Clear** on the Waypoint tab or type `/way clear`. Closing the panel keeps the waypoint active.
 
 Turn on **Click through arrow** in Settings if the arrow gets in the way while targeting or moving the camera. This disables clicks and dragging on the arrow and its nameplate.
 
 Use **Gear** to look up who sells the equipment you're after. **Find services** helps you locate trainers, bankers, mailboxes and more. Pick a location or use **Nearest** to find the closest match in your region.
+
+To set your bind point, choose **Find services > Rally masters**. Search by NPC, warcamp, chapter or zone, then follow the arrow and talk to the Rally Master.
+
+Under **Find services > Skaven tunnels**, pick a tunnel or warcamp cave, or use **Nearest** to find one in your current zone. Each entry shows where it leads. For one-way trips, only your side's entrance appears. Waystone clears the waypoint when you come out the other side.
 
 You can share a waypoint with other players in chat. Anyone can read the location, and players with Waystone can click the link to follow it.
 

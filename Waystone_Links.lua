@@ -41,6 +41,7 @@ function Links.Insert(d)
         d.zone, x, y, kind, d.creatureId or 0, d.height and tostring(d.height) or ""))
     data = data .. encode(d.npcName) .. towstring(";") .. encode(d.label)
     local title = d.label or d.npcName
+    if point and point.tunnel then title = title .. towstring(" - " .. point.tunnel.role) end
     local text = towstring("[Waystone: ") .. (title and visible(title) .. towstring(" - ") or blank)
         .. visible(GPS.ZoneName(d.zone)) .. towstring(" (") .. d.coords .. towstring(")]")
     local link = CreateHyperLink(data, text, {150,221,216}, {})

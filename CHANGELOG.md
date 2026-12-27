@@ -1,5 +1,11 @@
 # Waystone changelog
 
+## 0.7.0 - 2026-12-27
+
+- Hover over a map pin to see the waypoint's name or coordinates.
+- Added Rally masters to the index.
+- Added Skaven tunnels to the index.
+
 ## 0.6.6 - 2026-12-27
 
 First public release.

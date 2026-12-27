@@ -251,6 +251,7 @@ local nearestNames = {
     F="flight master", M="seller", C="career trainer", R="renown trainer", T="craft trainer",
     B="personal banker", V="guild vault", U="auctioneer", L="mailbox", A="craft supplier",
     H="barber surgeon", J="talisman merchant", E="herald", Y="herald", D="siege merchant", K="upgrade merchant",
+    I="rally master", X="tunnel entrance",
 }
 
 local function showWaiting(waiting)
@@ -323,6 +324,10 @@ function Panel.FilterZones()
     if query then
         query = towstring(wstring.lower(query))
         if pickerKind == "M" then merchantFilter = merchantTerms(query) end
+        -- Chapter 1 should not also find chapters 10 through 19.
+        if pickerKind == "I" and wstring.find(query, towstring("chapter %d+$")) then
+            query = query .. towstring(" ")
+        end
         matches = {}
         for _, entry in ipairs(list) do
             if (merchantFilter and merchantMatches(entry, merchantFilter))
@@ -333,14 +338,18 @@ function Panel.FilterZones()
     end
     if pickerKind and pickerKind ~= "F" then
         -- The list is ordered current, connected, then other regions.
-        nearby = #matches > 0 and GPS.Connected(zone, matches[1].id)
+        nearby = #matches > 0 and GPS.InNearestRange(pickerKind, zone, matches[1].id)
         ButtonSetDisabledFlag(zones .. "Nearest", not nearby)
         if detailed then
             local help = "Search by name, event or zone."
             if pickerKind == "T" then help = "Search by name, profession or zone."
+            elseif pickerKind == "I" then help = "Search by name, zone, chapter or camp."
             elseif pickerKind == "M" then help = "Search by set, slot, ward or weapon."
             elseif pickerKind ~= "Y" and pickerKind ~= "E" then help = "Search by name, location or zone." end
-            if not nearby and #matches > 0 then help = "All matches require a flight." end
+            if pickerKind == "X" then
+                help = nearby and "Nearest finds an entrance in this zone." or "Choose an entrance in another zone."
+                if #matches == 0 then help = "Search by tunnel, zone or direction." end
+            elseif not nearby and #matches > 0 then help = "All matches require a flight." end
             LabelSetText(zones .. "MerchantHint", towstring(help))
         end
     end
@@ -403,10 +412,14 @@ end
 local function openPicker(entries, kind)
     list, pickerKind = entries, kind
     detailed = kind == "M" or kind == "T" or kind == "E" or kind == "Y"
-        or kind == "C" or kind == "R" or kind == "D" or kind == "K"
+        or kind == "C" or kind == "R" or kind == "D" or kind == "K" or kind == "X" or kind == "I"
     pageSize = detailed and 3 or 7
     WindowSetShowing(zones .. "MerchantHint", detailed)
     if detailed then
+        -- Tunnel directions can use the space normally reserved for gear wards.
+        for i = 1, pageSize do
+            WindowSetDimensions(zones .. "Merchant" .. i .. "Stock", kind == "X" and 404 or 215, 20)
+        end
         for i = 1, 7 do WindowSetShowing(zones .. "Row" .. i, false) end
     else
         for i = 1, 3 do WindowSetShowing(zones .. "Merchant" .. i, false) end
@@ -473,8 +486,8 @@ function Panel.Merchants()
 end
 
 local sections = {
-    {"Town services", "BVLUH", 1}, {"Live events", "EY", 7},
-    {"Trainers", "CRT", 10}, {"Merchants", "AJDK", 14},
+    {"Town services", "BVLUH", 1}, {"Trainers", "CRT", 7},
+    {"Merchants", "AJDK", 11}, {"Travel and events", "IXEY", 16},
 }
 
 function Panel.FilterCategories()
@@ -496,7 +509,7 @@ function Panel.FilterCategories()
             end
         end
     end
-    for i=1,18 do
+    for i=1,20 do
         local button, item = directory .. "Item" .. i, directorySlots[i]
         WindowSetShowing(button, item ~= nil)
         if item then
@@ -826,11 +839,14 @@ function Panel.Help()
         elseif pickerKind == "T" then text = "Try Talisman Making or Apothecary."
         elseif pickerKind == "E" then text = "Search for RvR or Dungeon to find the right rewards."
         elseif pickerKind == "Y" then text = "Only active events with known heralds appear here."
+        elseif pickerKind == "I" then text = "Talk to a Rally Master to set your bind point."
+        elseif pickerKind == "X" then text = "The zone on the right is where you enter the tunnel."
         elseif pickerKind == "R" then text = "Try Fortress to find renown trainers at forts."
         else text = "Keep services appear only at active keeps your side holds." end
     elseif key == "ZonesNearest" then
         if awaitingPosition then text = "Stop waiting for your position and return to the search."
         elseif pickerKind == "F" then text = "Track the nearest flight master until the next loading screen."
+        elseif pickerKind == "X" then text = "Find the closest matching tunnel entrance in this zone."
         else text = "Find the closest match in this region." end
     elseif matches and (key:find("^ZonesMerchant%d") or key:find("^ZonesRow%d")) then
         local entry = matches[(page-1)*pageSize + tonumber(key:match("(%d+)$"))]
