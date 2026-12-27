@@ -193,7 +193,6 @@ Waystone.Merchants = {
             {20794, 49617, 13322, "Risteard Brendt", "Zeal", "EITHER_HAND|MAIN_HAND|OFF_HAND|RANGED_WEAPON", weapons="EITHER_HAND:AXE|EITHER_HAND:HAMMER|MAIN_HAND:AXE_2H|MAIN_HAND:HAMMER|MAIN_HAND:HAMMER_2H|MAIN_HAND:STAFF_2H|MAIN_HAND:SWORD|MAIN_HAND:SWORD_2H|OFF_HAND:CHARM|OFF_HAND:PISTOL|OFF_HAND:SHIELD|RANGED_WEAPON:BOW|RANGED_WEAPON:GUN", id=1000183},
         },
         [191] = {
-            {59333, 43974, 10376, "Tomb Raider", "Aviator Goggles", "HELM", id=100204, item="Aviator Goggles", currency="Liche Lord's Regalia + Tomb King's Reliquary"},
             {61628, 45818, 10248, "Treasure Hunter Kurim", "Gift of Twilight", "JEWELLERY1", id=98930, item="Ceremonial Nehekharan Ritual Texts", currency="Golden Scarab"},
             {61628, 45818, 10248, "Treasure Hunter Kurim", "Gift of Dawn", "JEWELLERY1", id=98930, item="Ceremonial Nehekharan Warblade", currency="Golden Scarab"},
             {61628, 45818, 10248, "Treasure Hunter Kurim", "Resolve of the Sands", "BACK", id=98930, item="Drape of Nehekharan Sentinels", currency="Golden Scarab"},
@@ -411,7 +410,6 @@ Waystone.Merchants = {
             {32510, 52445, 17382, "Chieftain Volor", "Worth", "EITHER_HAND|MAIN_HAND|OFF_HAND|RANGED_WEAPON", weapons="EITHER_HAND:AXE|EITHER_HAND:DAGGER|EITHER_HAND:HAMMER|EITHER_HAND:SWORD|MAIN_HAND:AXE_2H|MAIN_HAND:DAGGER|MAIN_HAND:SPEAR|MAIN_HAND:SPEAR_2H|MAIN_HAND:STAFF_2H|MAIN_HAND:SWORD|MAIN_HAND:SWORD_2H|OFF_HAND:CHARM|OFF_HAND:SHIELD|RANGED_WEAPON:BOW", id=652713},
         },
         [191] = {
-            {55346, 7309, 10456, "Tomb Raider", "Aviator Goggles", "HELM", id=100205, item="Aviator Goggles", currency="Liche Lord's Regalia + Tomb King's Reliquary"},
             {58143, 7477, 10328, "Treasure Hunter Urglob", "Gift of Twilight", "JEWELLERY1", id=93664, item="Ceremonial Nehekharan Ritual Texts", currency="Golden Scarab"},
             {58143, 7477, 10328, "Treasure Hunter Urglob", "Gift of Dawn", "JEWELLERY1", id=93664, item="Ceremonial Nehekharan Warblade", currency="Golden Scarab"},
             {58143, 7477, 10328, "Treasure Hunter Urglob", "Resolve of the Sands", "BACK", id=93664, item="Drape of Nehekharan Sentinels", currency="Golden Scarab"},

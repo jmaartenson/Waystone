@@ -1,5 +1,9 @@
 # Waystone changelog
 
+## 0.7.2 - 2026-12-27
+
+- Removed offers that require Liche Lord's Regalia or Tomb King's Reliquary.
+
 ## 0.7.1 - 2026-12-27
 
 - Added Land of the Dead gear, improved trainer routes and fixed service locations during city sieges.
