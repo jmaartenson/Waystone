@@ -1,5 +1,9 @@
 # Waystone changelog
 
+## 0.7.4 - 2026-12-28
+
+- Added a Gear filter for your career rank and renown rank.
+
 ## 0.7.3 - 2026-12-28
 
 - Grouped services and added guild halls, optional map trails and a right-click menu on the arrow.

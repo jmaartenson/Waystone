@@ -506,6 +506,21 @@
                         <Button name="$parentRow7" inherits="WaystoneZoneRow">
                             <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="215" /></Anchor></Anchors>
                         </Button>
+                        <Window name="$parentMyRanks" inherits="WaystoneOption" show="false">
+                            <Size><AbsPoint x="114" y="26" /></Size>
+                            <Anchors><Anchor point="topright" relativePoint="topright"><AbsPoint x="0" y="34" /></Anchor></Anchors>
+                            <Windows>
+                                <Button name="$parentCheck" inherits="EA_Button_DefaultCheckBox" handleinput="false">
+                                    <Anchors><Anchor point="right" relativePoint="right" /></Anchors>
+                                </Button>
+                                <Label name="$parentText" inherits="WaystoneCaption" font="font_clear_small" textalign="rightcenter">
+                                    <Anchors>
+                                        <Anchor point="topleft" relativePoint="topleft" />
+                                        <Anchor point="bottomright" relativePoint="bottomright"><AbsPoint x="-30" y="0" /></Anchor>
+                                    </Anchors>
+                                </Label>
+                            </Windows>
+                        </Window>
                         <Label name="$parentMerchantHint" inherits="WaystoneHelpLabel" font="font_clear_small" show="false">
                             <Size><AbsPoint x="404" y="26" /></Size>
                             <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="34" /></Anchor></Anchors>

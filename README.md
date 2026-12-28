@@ -18,6 +18,8 @@ Turn on **Click through arrow** in Settings if the arrow gets in the way while t
 
 Use **Gear** to look up who sells the equipment you're after. In **Find services**, browse by group or search across all groups for trainers, bankers, mailboxes and guild halls. Pick a location or use **Nearest** to find the closest match in your region.
 
+In **Gear**, tick **My CR/RR** to show only pieces within your career rank and renown rank. Waystone remembers the setting for each character. Check career and ward restrictions at the merchant.
+
 For career and renown trainers, **Nearest** looks in your zone first. If there's no match, Waystone can guide you to a flight master for the Garden of Qu'aph. Fortress services count toward **Nearest** only while you're in that fortress.
 
 During a city siege, Waystone lists the evacuation camp in Reikwald or The Maw in place of the affected capital. The fortress trainers have their own entries.

@@ -72,6 +72,7 @@ end
 
 function Panel.ToggleOption()
     local name = SystemData.ActiveWindow.name
+    if name == zones .. "MyRanks" then Panel.ToggleRanks(); return end
     if name == form .. "Npc" then
         releaseFocus()
         setMode(not npc)
@@ -357,7 +358,7 @@ function Panel.FilterZones()
             local help = "Search by name, event or zone."
             if pickerKind == "T" then help = "Search by name, profession or zone."
             elseif pickerKind == "I" then help = "Search by name, zone, chapter or camp."
-            elseif pickerKind == "M" then help = "Search by set, slot, ward, weapon or currency."
+            elseif pickerKind == "M" then help = "Set, slot, ward, weapon or currency"
             elseif pickerKind ~= "Y" and pickerKind ~= "E" then help = "Search by name, location or zone." end
             if pickerKind == "X" then
                 help = nearby and "Nearest finds an entrance in this zone." or "Choose an entrance in another zone."
@@ -365,7 +366,7 @@ function Panel.FilterZones()
             elseif preferred and preferred ~= zone then
                 help = "Fly to " .. tostring(GPS.ZoneName(preferred)) .. " for the nearest trainer."
             elseif not nearby and matches[1] and matches[1].id == 191 then
-                help = "Choose a destination in the Land of the Dead."
+                help = pickerKind == "M" and "Choose a location in Zandri." or "Choose a destination in the Land of the Dead."
             elseif not nearby and #matches > 0 then
                 help = GPS.Connected(zone, matches[1].id) and "Choose a location outside your zone." or "All matches require a flight."
             end
@@ -399,7 +400,18 @@ function Panel.ZoneWheel(_, _, delta)
     if delta > 0 then Panel.PrevPage() elseif delta < 0 then Panel.NextPage() end
 end
 
+local watchingRanks = false
+local function watchRanks(enabled)
+    if watchingRanks == enabled then return end
+    watchingRanks = enabled
+    local listen = enabled and RegisterEventHandler or UnregisterEventHandler
+    local events = SystemData.Events
+    if events.PLAYER_CAREER_RANK_UPDATED then listen(events.PLAYER_CAREER_RANK_UPDATED, "Waystone.Panel.RefreshRanks") end
+    if events.PLAYER_RENOWN_RANK_UPDATED then listen(events.PLAYER_RENOWN_RANK_UPDATED, "Waystone.Panel.RefreshRanks") end
+end
+
 local function leaveTab()
+    watchRanks(false)
     stopPlacing()
     Panel.HideTip()
     stopWaiting()
@@ -433,8 +445,14 @@ local function openPicker(entries, kind)
     detailed = kind == "M" or kind == "T" or kind == "E" or kind == "Y"
         or kind == "C" or kind == "R" or kind == "D" or kind == "K" or kind == "X" or kind == "I"
     pageSize = detailed and 3 or 7
+    WindowSetShowing(zones .. "MyRanks", kind == "M")
+    if kind == "M" then
+        ButtonSetPressedFlag(zones .. "MyRanksCheck", GPS.settings.myRanks)
+        watchRanks(GPS.settings.myRanks)
+    end
     WindowSetShowing(zones .. "MerchantHint", detailed)
     if detailed then
+        WindowSetDimensions(zones .. "MerchantHint", kind == "M" and 282 or 404, 26)
         -- Tunnel directions can use the space normally reserved for gear wards.
         for i = 1, pageSize do
             WindowSetDimensions(zones .. "Merchant" .. i .. "Stock", kind == "X" and 404 or 215, 20)
@@ -462,13 +480,43 @@ function Panel.SwitchZone()
     openPicker(GPS.ZoneList(zone))
 end
 
+-- Only copy a listing when some of its slots are locked. The full stock
+-- stays available for unfiltered searches and shared waypoints.
+local function rankedStock(spawns)
+    local p, result = GameData.Player, {}
+    local cr, rr = p.level, p.Renown and p.Renown.curRank
+    if not cr or not rr then return result end
+    for _, s in ipairs(spawns) do
+        local slots, fragments = {}, {}
+        for _, piece in ipairs(s.ranks) do
+            if cr >= piece[2] and rr >= piece[3] then
+                slots[#slots+1] = piece[1]
+                if s.fragments and string.find(s.fragments, piece[1], 1, true) then
+                    fragments[#fragments+1] = piece[1]
+                end
+            end
+        end
+        if #slots == #s.ranks then
+            result[#result+1] = s
+        elseif #slots > 0 then
+            local partial = {}
+            for k,v in pairs(s) do partial[k] = v end
+            partial[6] = table.concat(slots, "|")
+            partial.fragments = #fragments > 0 and table.concat(fragments, "|") or nil
+            if not partial.fragments then partial.ward = nil end
+            result[#result+1] = partial
+        end
+    end
+    return result
+end
+
 -- Group named spawns by map, current and connected zones first.
-local function openNPCs(title, byZone, kind)
-    switchTab(kind == "M" and "Merchants" or (kind == "F" and "Flights" or "Categories"))
+local function npcEntries(byZone, kind)
     local entries = {}
     for _, area in ipairs(GPS.ZoneList(zone, kind)) do
         local spawns = byZone and byZone[area.id]
         if spawns then
+            if kind == "M" and GPS.settings.myRanks then spawns = rankedStock(spawns) end
             for _, s in ipairs(spawns) do
                 local name = towstring(s[4])
                 local stock, ward, slots
@@ -495,8 +543,28 @@ local function openNPCs(title, byZone, kind)
             end
         end
     end
+    return entries
+end
+
+local function openNPCs(title, byZone, kind)
+    switchTab(kind == "M" and "Merchants" or (kind == "F" and "Flights" or "Categories"))
     LabelSetText(root .. "Zone", towstring(title))
-    openPicker(entries, kind)
+    openPicker(npcEntries(byZone, kind), kind)
+end
+
+function Panel.RefreshRanks()
+    if pickerKind ~= "M" then return end
+    list = npcEntries(GPS.ServiceLocations("M"), "M")
+    lastQuery = nil
+    Panel.FilterZones()
+end
+
+function Panel.ToggleRanks()
+    if pickerKind ~= "M" then return end
+    GPS.settings.myRanks = not GPS.settings.myRanks
+    ButtonSetPressedFlag(zones .. "MyRanksCheck", GPS.settings.myRanks)
+    watchRanks(GPS.settings.myRanks)
+    Panel.RefreshRanks()
 end
 
 function Panel.Flights()
@@ -787,6 +855,7 @@ local function initialize()
     ButtonSetText(zones .. "Prev", towstring("Previous"))
     ButtonSetText(zones .. "Next", towstring("Next"))
     ButtonSetText(zones .. "Nearest", towstring("Nearest"))
+    LabelSetText(zones .. "MyRanksText", towstring("My CR/RR"))
     for i = 1, pageSize do ButtonSetStayDownFlag(zones .. "Row" .. i, true) end
     for key, label in pairs(tabs) do
         ButtonSetText(root .. key, towstring(label))
@@ -869,6 +938,7 @@ local helpText = {
     Categories="Find services, trainers and merchants for your side.",
     Flights="Choose a friendly flight master by name or zone.",
     Merchants="Find a seller by set, ward, slot or weapon type.",
+    ZonesMyRanks="Filter by your career rank and renown rank only.",
     FormCoordinates="Enter 37 63 or 37000 63000 for the same spot.",
     FormNpc="Enter the NPC's exact name to mark it on hover.",
     FormHeightLabel="Enter a height to see the jewel and flames before you hover.",
@@ -918,11 +988,6 @@ function Panel.Help()
         local s = entry and entry.spawn
         if s and s.fragments then
             text = towstring(s.ward .. " Ward credit from ") .. stockText(s.fragments) .. towstring(".")
-        elseif s and s.weapons then
-            text = "Weapon availability depends on your career."
-        elseif s then
-            local x, y = GPS.MapCoordinates(entry.id, s[1], s[2])
-            text = string.format("%s at %.3f, %.3f.", s[4], x/1000, y/1000)
         elseif entry and entry.rank == 2 then
             text = "You can travel to this zone without a flight."
         end

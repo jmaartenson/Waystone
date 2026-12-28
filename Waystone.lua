@@ -11,7 +11,7 @@ local directions = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"}
 -- instead be a flight master in the region the player can reach on foot.
 local destination, target, registered
 local defaults = {scale=100, launcher=true, locked=false, clickthrough=false, eta=true,
-    gem=true, flames=true, chime=true, trail=false, mmnavigator=false}
+    gem=true, flames=true, chime=true, trail=false, mmnavigator=false, myRanks=false}
 
 function GPS.LoadSettings(reset)
     local settings = GPS.settings
