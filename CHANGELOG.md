@@ -1,5 +1,9 @@
 # Waystone changelog
 
+## 0.8.0 - 2026-12-28
+
+- Added waypoint history, travel suggestions and Shift-click sharing.
+
 ## 0.7.4 - 2026-12-28
 
 - Added a Gear filter for your career rank and renown rank.

@@ -57,10 +57,11 @@ local function place(map, index, x, y)
     return true
 end
 
-local function line(map, x, y, dx, dy, spacing)
+local function line(map, x, y, dx, dy, spacing, clippedStart, clippedEnd)
     local length = math.sqrt(dx*dx + dy*dy)
-    -- Reserve space for the player arrow and destination marker.
-    local limit = length - 8
+    -- Reserve space for the player and marker only on their own maps.
+    local first = clippedStart and 0 or 16
+    local limit = length - (clippedEnd and 0 or 8)
     if map.round then
         limit = math.min(limit, math.min(map.width, map.height)/2 - 6)
     elseif map ~= world then
@@ -68,9 +69,9 @@ local function line(map, x, y, dx, dy, spacing)
         limit = math.min(limit, math.max(map.width, map.height))
     end
     local count = 0
-    if limit >= 16 then
-        local step = math.max(spacing, limit/80)
-        for distance = 16, limit, step do
+    if limit >= first and length > 0 then
+        local step = math.max(spacing, (limit-first)/79)
+        for distance = first, limit, step do
             local px, py = x+dx*distance/length, y+dy*distance/length
             if px < 5 or py < 5 or px > map.width-5 or py > map.height-5 then break end
             if not place(map, count+1, px, py) then break end
@@ -99,37 +100,55 @@ local function minimap()
     end
 end
 
-local function drawWorld(t, origin)
+-- Intersect the segment's [0,1] interval with one axis of the viewed map.
+-- Leave room for the dot radius and avoid projections at pixel zero.
+local function clipAxis(pos, delta, pixels, enter, leave)
+    local margin = 65536 * 6 / pixels
+    local low, high = margin, 65536-margin
+    if delta == 0 then
+        if pos < low or pos > high then return 1, 0 end
+        return enter, leave
+    end
+    local a, b = (low-pos)/delta, (high-pos)/delta
+    if a > b then a, b = b, a end
+    return math.max(enter, a), math.min(leave, b)
+end
+
+local function drawWorld(t, origins)
     local view = EA_Window_WorldMap
-    if not view or not GameDefs or not GameDefs.MapLevel or not MapGetPointForCoordinates
+    local zone = view and view.currentMap
+    local origin = origins[zone]
+    if not origin or not GameDefs or not GameDefs.MapLevel or not MapGetPointForCoordinates
         or not DoesWindowExist(world.display)
-        or view.currentLevel ~= GameDefs.MapLevel.ZONE_MAP or view.currentMap ~= t.playerZone
+        or view.currentLevel ~= GameDefs.MapLevel.ZONE_MAP or not Waystone.Connected(zone, t.playerZone)
         or not WindowGetShowing("EA_Window_WorldMap") then return hide(world) end
     local x, y = t.x-origin[1], t.y-origin[2]
     local tx, ty = t.worldX-origin[1], t.worldY-origin[2]
-    if not changed(world, x, y, tx, ty) then return end
-    -- On a connected map, project only as far as the shared grid edge.
-    if t.zone ~= t.playerZone then
+    if not changed(world, x, y, tx, ty, zone) then return end
+    -- Cropped cities use the client's own projection. Full-grid maps can
+    -- also have a local endpoint on the outermost pixel.
+    if not origin[3] then
         local dx, dy = tx-x, ty-y
-        local f = 1
-        if tx < 1 and dx < 0 then f = (1-x)/dx elseif tx > 65535 and dx > 0 then f = (65535-x)/dx end
-        if ty < 1 and dy < 0 then f = math.min(f, (1-y)/dy)
-        elseif ty > 65535 and dy > 0 then f = math.min(f, (65535-y)/dy) end
-        tx, ty = x+dx*f, y+dy*f
+        local enter, leave = clipAxis(x, dx, world.width, 0, 1)
+        enter, leave = clipAxis(y, dy, world.height, enter, leave)
+        if enter >= leave then return trim(world, 0) end
+        tx, ty = x+dx*leave, y+dy*leave
+        x, y = x+dx*enter, y+dy*enter
     end
     local ax, ay = MapGetPointForCoordinates(world.display, x, y)
     local bx, by = MapGetPointForCoordinates(world.display, tx, ty)
     if not ax or not ay or not bx or not by then return hide(world) end
-    line(world, ax, ay, bx-ax, by-ay, 15)
+    line(world, ax, ay, bx-ax, by-ay, 15, zone ~= t.playerZone, zone ~= t.zone)
 end
 
-function Trail.Draw(t, origin)
+function Trail.Draw(t, origins)
     -- Use world positions even if the camera still uses the previous zone.
+    local origin = origins[t.playerZone]
     if not t.x or t.positionZone ~= t.playerZone or t.arrived or not t.worldX then return Trail.Clear() end
     if t.x < origin[1] or t.x > origin[1]+65536 or t.y < origin[2] or t.y > origin[2]+65536 then
         return Trail.Clear()
     end
-    drawWorld(t, origin)
+    drawWorld(t, origins)
     local map = minimap()
     if map ~= activeMini then hide(activeMini); activeMini = map end
     if not map then return end

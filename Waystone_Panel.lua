@@ -6,9 +6,12 @@ local root = "WaystonePanel"
 local form, options = root .. "Form", root .. "Options"
 local zones = root .. "Zones"
 local directory = root .. "Directory"
-local zone, destinationZone, npc, placing
+local zone, destinationZone, npc, shareZone
+local confirm = "WaystoneConfirm"
+local pending, proposal
 local fields = {"X", "Y", "Name", "Height"}
-local tabs = {Destination="Waypoint", Flights="Flights", Merchants="Gear", Settings="Settings"}
+local hereLabel = towstring("Share location")
+local tabs = {Destination="Waypoint", Flights="Flights", Merchants="Gear", Journey="Travel"}
 local choices = {
     Launcher = "Show Waystone button",
     Locked = "Lock arrow position",
@@ -122,36 +125,37 @@ local function fill(point)
     TextEditBoxSetText(form .. "Height", towstring(point and point.height and tostring(point.height) or ""))
 end
 
-local function stopPlacing()
-    if not placing then return end
-    placing = nil
-    GPS.CancelPlace()
-    ButtonSetText(form .. "Here", towstring("Place here"))
-    hint("")
+function Panel.CancelLocationShare()
+    if not shareZone then return end
+    UnregisterEventHandler(SystemData.Events.PLAYER_POSITION_UPDATED, "Waystone.Panel.ShareOnMove")
+    UnregisterEventHandler(SystemData.Events.PLAYER_ZONE_CHANGED, "Waystone.Panel.CancelLocationShare")
+    shareZone = nil
+    if zone then
+        ButtonSetText(form .. "Here", hereLabel)
+        hint("")
+    end
 end
 
 function Panel.RefreshActive()
-    if not zone then return end
+    if not zone and not pending then return end
     local point = GPS.GetWaypoint()
-    if placing and point then
-        stopPlacing()
-        if point.zone == zone and point.fromMap and not point.name then
-            setZone(zone)
-            fill(point)
-        end
-    end
-    local tracking = towstring("Active waypoint")
+    if pending and point then LabelSetText(confirm .. "CurrentName", point.label or point.name or towstring("Map location")) end
+    if not zone then return end
+    local tracking = towstring("ACTIVE WAYPOINT")
     if point and point.flightMaster then
-        tracking = towstring("To ") .. GPS.ZoneName(point.zone) .. towstring(" via ") .. point.flightMaster.name
+        tracking = towstring("To ") .. GPS.ZoneName(point.zone) .. towstring(" via ") .. (point.flightMaster.via or point.flightMaster.name)
     elseif point and point.waiting then
         tracking = towstring("Waiting for ") .. GPS.ZoneName(point.zone)
     elseif point then
-        tracking = tracking .. towstring(" - ") .. GPS.ZoneName(point.zone)
+        tracking = GPS.ZoneName(point.zone)
     end
     LabelSetText(form .. "Tracking", tracking)
-    LabelSetText(form .. "Target", point and (point.label or point.coords) or towstring("None"))
+    LabelSetText(form .. "Target", point and (point.label or point.name or point.coords) or towstring("None"))
+    LabelSetText(form .. "Position", point and (point.label or point.name) and point.coords or towstring(""))
     ButtonSetDisabledFlag(form .. "Clear", not point)
-    ButtonSetDisabledFlag(form .. "Share", not point or not GPS.Links or not GPS.Links.Ready())
+    local canShare = GPS.Links and GPS.Links.Ready()
+    ButtonSetDisabledFlag(form .. "Share", not point or not canShare)
+    ButtonSetDisabledFlag(form .. "Here", not canShare)
 end
 
 local pageSize = 7
@@ -270,8 +274,9 @@ local function showWaiting(waiting)
     end
     ButtonSetText(zones .. "Nearest", towstring(waiting and "Cancel" or "Nearest"))
     WindowSetShowing(zones .. "Locate", waiting)
+    WindowSetShowing(zones .. "Caption", not waiting)
     WindowSetShowing(zones .. "Search", not waiting)
-    WindowSetShowing(zones .. "Clear", not waiting)
+    WindowSetShowing(zones .. "Clear", not waiting and lastQuery ~= towstring(""))
     WindowSetShowing(zones .. "Page", not waiting)
 end
 
@@ -287,10 +292,15 @@ local function showPage(number)
     local pages = math.max(1, math.ceil(#matches/pageSize))
     page = math.max(1, math.min(pages, number))
     for i = 1, pageSize do
-        local row = zones .. (detailed and "Merchant" or "Row") .. i
+        local row = zones .. (pickerKind == "History" and "History" or detailed and "Merchant" or "Row") .. i
         local entry = matches[(page-1)*pageSize + i]
         WindowSetShowing(row, entry ~= nil)
-        if entry then
+        if entry and entry.saved then
+            LabelSetText(row .. "Name", entry.name)
+            LabelSetText(row .. "Group", entry.group)
+            LabelSetText(row .. "Source", entry.source)
+            LabelSetText(row .. "Loc", entry.coords)
+        elseif entry then
             WindowSetShowing(row .. "Name", entry.spawn ~= nil)
             WindowSetShowing(row .. "Loc", entry.spawn ~= nil)
             if entry.spawn then
@@ -327,6 +337,7 @@ function Panel.FilterZones()
     if input == lastQuery then return end
     stopWaiting()
     lastQuery = input
+    WindowSetShowing(zones .. "Clear", input ~= towstring(""))
     local _, _, query = wstring.find(input, towstring("^%s*(%S.-)%s*$"))
     matches, merchantFilter = list, nil
     if query then
@@ -343,14 +354,16 @@ function Panel.FilterZones()
                 matches[#matches+1] = entry
             end
         end
-    elseif pickerKind and zone ~= 191 then
+    elseif pickerKind and pickerKind ~= "History" and zone ~= 191 then
         -- Zandri access is conditional. Keep it available for explicit searches.
         matches = {}
         for _,entry in ipairs(list) do
             if entry.id ~= 191 then matches[#matches+1] = entry end
         end
     end
-    if pickerKind and pickerKind ~= "F" then
+    if pickerKind == "History" then
+        ButtonSetDisabledFlag(zones .. "ClearHistory", #list == 0)
+    elseif pickerKind and pickerKind ~= "F" then
         local preferred
         nearby, preferred = GPS.NearestOptions(matches, zone)
         ButtonSetDisabledFlag(zones .. "Nearest", not nearby)
@@ -411,8 +424,9 @@ local function watchRanks(enabled)
 end
 
 local function leaveTab()
+    if GPS.Travel then GPS.Travel.Hide() end
     watchRanks(false)
-    stopPlacing()
+    Panel.CancelLocationShare()
     Panel.HideTip()
     stopWaiting()
     groups, directoryItems, directorySlots = nil, nil, nil
@@ -422,9 +436,10 @@ end
 
 local function switchTab(key)
     leaveTab()
-    if key == "Destination" or key == "Settings" then setZone(destinationZone) end
+    if key == "Destination" then setZone(destinationZone) end
     WindowSetShowing(zones, false)
     WindowSetShowing(directory, key == "Directory")
+    WindowSetShowing(root .. "Travel", key == "Journey")
     WindowSetShowing(root .. "Categories", GPS.Categories ~= nil)
     ButtonSetText(root .. "Categories", towstring(key == "Categories" and "All services" or "Find services"))
     ButtonSetPressedFlag(root .. "Categories", key == "Categories" or key == "Directory")
@@ -432,6 +447,7 @@ local function switchTab(key)
     ButtonSetText(root .. "SwitchZone", towstring("Zones"))
     WindowSetShowing(form, key == "Destination")
     WindowSetShowing(options, key == "Settings")
+    ButtonSetPressedFlag(root .. "Settings", key == "Settings")
     -- Showing a page can focus its first field. Leave later edits alone.
     releaseFocus()
     for tab in pairs(tabs) do
@@ -444,7 +460,12 @@ local function openPicker(entries, kind)
     list, pickerKind = entries, kind
     detailed = kind == "M" or kind == "T" or kind == "E" or kind == "Y"
         or kind == "C" or kind == "R" or kind == "D" or kind == "K" or kind == "X" or kind == "I"
-    pageSize = detailed and 3 or 7
+    local history = kind == "History"
+    pageSize = history and 5 or detailed and 3 or 7
+    WindowSetShowing(zones .. "ClearHistory", history)
+    if not history then
+        for i = 1, 5 do WindowSetShowing(zones .. "History" .. i, false) end
+    end
     WindowSetShowing(zones .. "MyRanks", kind == "M")
     if kind == "M" then
         ButtonSetPressedFlag(zones .. "MyRanksCheck", GPS.settings.myRanks)
@@ -457,16 +478,19 @@ local function openPicker(entries, kind)
         for i = 1, pageSize do
             WindowSetDimensions(zones .. "Merchant" .. i .. "Stock", kind == "X" and 404 or 215, 20)
         end
-        for i = 1, 7 do WindowSetShowing(zones .. "Row" .. i, false) end
     else
         for i = 1, 3 do WindowSetShowing(zones .. "Merchant" .. i, false) end
         ButtonSetDisabledFlag(zones .. "Nearest", false)
     end
+    if detailed or history then
+        for i = 1, 7 do WindowSetShowing(zones .. "Row" .. i, false) end
+    end
     WindowSetShowing(form, false)
     WindowSetShowing(zones, true)
     WindowSetShowing(zones .. "Back", kind == nil)
-    WindowSetShowing(zones .. "Nearest", kind ~= nil)
-    LabelSetText(zones .. "Empty", towstring(kind == "M" and "No matching merchants"
+    WindowSetShowing(zones .. "Nearest", kind ~= nil and not history)
+    LabelSetText(zones .. "Empty", towstring(history and (#entries == 0 and "No waypoint history yet" or "No matching waypoints")
+        or kind == "M" and "No matching merchants"
         or (kind and "No matching locations" or "No matching zones")))
     if not kind then WindowSetShowing(root .. "SwitchZone", false) end
     resetSearch(zones, Panel.FilterZones, false)
@@ -474,8 +498,7 @@ end
 
 function Panel.SwitchZone()
     if not zone then return end
-    stopPlacing()
-    if list then Panel.Destination(); return end
+    Panel.CancelLocationShare()
     releaseFocus()
     openPicker(GPS.ZoneList(zone))
 end
@@ -486,23 +509,26 @@ local function rankedStock(spawns)
     local p, result = GameData.Player, {}
     local cr, rr = p.level, p.Renown and p.Renown.curRank
     if not cr or not rr then return result end
+    local slots, fragments = {}, {}
     for _, s in ipairs(spawns) do
-        local slots, fragments = {}, {}
+        local count, credit = 0, 0
         for _, piece in ipairs(s.ranks) do
             if cr >= piece[2] and rr >= piece[3] then
-                slots[#slots+1] = piece[1]
+                count = count+1
+                slots[count] = piece[1]
                 if s.fragments and string.find(s.fragments, piece[1], 1, true) then
-                    fragments[#fragments+1] = piece[1]
+                    credit = credit+1
+                    fragments[credit] = piece[1]
                 end
             end
         end
-        if #slots == #s.ranks then
+        if count == #s.ranks then
             result[#result+1] = s
-        elseif #slots > 0 then
+        elseif count > 0 then
             local partial = {}
             for k,v in pairs(s) do partial[k] = v end
-            partial[6] = table.concat(slots, "|")
-            partial.fragments = #fragments > 0 and table.concat(fragments, "|") or nil
+            partial[6] = table.concat(slots, "|", 1, count)
+            partial.fragments = credit > 0 and table.concat(fragments, "|", 1, credit) or nil
             if not partial.fragments then partial.ward = nil end
             result[#result+1] = partial
         end
@@ -513,31 +539,32 @@ end
 -- Group named spawns by map, current and connected zones first.
 local function npcEntries(byZone, kind)
     local entries = {}
-    for _, area in ipairs(GPS.ZoneList(zone, kind)) do
-        local spawns = byZone and byZone[area.id]
-        if spawns then
-            if kind == "M" and GPS.settings.myRanks then spawns = rankedStock(spawns) end
-            for _, s in ipairs(spawns) do
-                local name = towstring(s[4])
-                local stock, ward, slots
-                local key = name .. towstring(" ") .. area.name
-                if area.id == 191 then key = key .. towstring(" Land of the Dead LotD") end
-                if s.role then
-                    stock, ward, slots = towstring(s.role), towstring(""), towstring(s.title)
-                    key = key .. towstring(" ") .. stock .. towstring(" ") .. slots
-                elseif kind == "M" then
-                    stock = towstring(s[5] .. (s.weapons and " weapons" or ""))
-                    ward = towstring(s.ward and (s.ward .. " Ward") or (s.scenario and "Scenario" or ""))
-                    slots = stockText(s[6])
-                    if s.item then
-                        ward = slots
-                        slots = towstring(s[5] == s.item and s.currency or s.item)
-                        key = key .. towstring(" " .. s.currency)
-                    end
-                    key = key .. towstring(" ") .. stock .. towstring(" ") .. ward .. towstring(" ") .. slots
-                elseif kind == "C" or kind == "R" then
-                    stock, ward, slots = towstring(nearestNames[kind]), towstring(""), towstring("")
+    if not byZone then return entries end
+    for _, area in ipairs(GPS.ZoneList(zone, kind, byZone)) do
+        local spawns = byZone[area.id]
+        if kind == "M" and GPS.settings.myRanks then spawns = rankedStock(spawns) end
+        for _, s in ipairs(spawns) do
+            local name = towstring(s[4])
+            local stock, ward, slots
+            local key = name .. towstring(" ") .. area.name
+            if area.id == 191 then key = key .. towstring(" Land of the Dead LotD") end
+            if s.role then
+                stock, ward, slots = towstring(s.role), towstring(""), towstring(s.title)
+                key = key .. towstring(" ") .. stock .. towstring(" ") .. slots
+            elseif kind == "M" then
+                stock = towstring(s[5] .. (s.weapons and " weapons" or ""))
+                ward = towstring(s.ward and (s.ward .. " Ward") or (s.scenario and "Scenario" or ""))
+                slots = stockText(s[6])
+                if s.item then
+                    ward = slots
+                    slots = towstring(s[5] == s.item and s.currency or s.item)
+                    key = key .. towstring(" " .. s.currency)
                 end
+                key = key .. towstring(" ") .. stock .. towstring(" ") .. ward .. towstring(" ") .. slots
+            elseif kind == "C" or kind == "R" then
+                stock, ward, slots = towstring(nearestNames[kind]), towstring(""), towstring("")
+            end
+            if not s.hidden then
                 entries[#entries+1] = {id=area.id, spawn=s, name=name, group=area.name, kind=kind,
                     stock=stock, ward=ward, slots=slots, key=wstring.lower(key)}
             end
@@ -577,9 +604,16 @@ function Panel.Merchants()
     openNPCs("Gear merchants", GPS.ServiceLocations("M"), "M")
 end
 
+function Panel.Travel()
+    if not zone or not GPS.Travel then return end
+    switchTab("Journey")
+    LabelSetText(root .. "Zone", towstring("Travel options"))
+    GPS.Travel.Show()
+end
+
 local groupList, serviceList = directory .. "Groups", directory .. "Services"
 local allServices = "All services"
-local rowHeight, visibleRows = 30, 7
+local rowHeight, visibleRows = 34, 9
 local rowCounts = {}
 
 -- Reuse buttons across groups. Only visible rows count towards the scroll range.
@@ -610,6 +644,7 @@ function Panel.FilterCategories()
     local input = TextEditBoxGetText(directory .. "Search")
     if input == lastQuery then return end
     lastQuery = input
+    WindowSetShowing(directory .. "Clear", input ~= towstring(""))
     local _, _, query = wstring.find(wstring.lower(input), towstring("^%s*(%S.-)%s*$"))
     local active = query and allServices or selectedGroup
     for i, group in ipairs(groups) do
@@ -685,24 +720,26 @@ function Panel.FirstCategory()
 end
 
 function Panel.Back()
-    if pickerKind and pickerKind ~= "F" and pickerKind ~= "M" then Panel.Categories() else Panel.Destination() end
+    if pickerKind and pickerKind ~= "F" and pickerKind ~= "M" and pickerKind ~= "History" then
+        Panel.Categories()
+    else
+        Panel.Destination()
+    end
 end
 
 local function tryNearest(x, y)
     if not pickerKind or GameData.Player.zone ~= zone then return end
     local ok, reason
     if pickerKind == "F" then
-        ok, reason = GPS.SetNearestFlight(x, y)
+        ok, reason = GPS.SetNearestFlight(x, y, {source="Waystone", close=true})
     elseif nearby then
-        ok, reason = GPS.SetNearestPreset(matches, x, y)
+        ok, reason = GPS.SetNearestPreset(matches, x, y, {source="Waystone", close=true})
     else
         return
     end
-    if ok then
-        Panel.Close()
-    elseif reason then
+    if ok or reason then
         stopWaiting()
-        TextLogAddEntry("Chat", 0, towstring(reason))
+        if not ok then TextLogAddEntry("Chat", 0, towstring(reason)) end
     elseif not awaitingPosition then
         awaitingPosition = true
         showWaiting(true)
@@ -719,13 +756,22 @@ function Panel.OnPosition(x, y)
     if awaitingPosition then tryNearest(x, y) end
 end
 
-local function selectRow(index)
-    if not list or not index then return end
+local function selectRow(index, share)
+    if pending or not list or not index or index < 1 or index > pageSize then return end
     local entry = matches[(page-1)*pageSize + index]
     if not entry then return end
-    if entry.spawn then
-        local ok, reason = GPS.SetPreset(entry.kind, entry.id, entry.spawn)
-        if ok then Panel.Close() else TextLogAddEntry("Chat", 0, towstring(reason)) end
+    if share and (entry.spawn or entry.saved) then
+        Panel.HideTip()
+        releaseFocus()
+        GPS.Links.InsertRow(entry)
+        return
+    end
+    if entry.saved then
+        GPS.Links.Recall(entry.saved, true)
+        return
+    elseif entry.spawn then
+        local ok, reason = GPS.SetPreset(entry.kind, entry.id, entry.spawn, {source="Waystone", close=true})
+        if not ok then TextLogAddEntry("Chat", 0, towstring(reason)) end
         return
     end
     if entry.id ~= destinationZone then
@@ -736,8 +782,12 @@ local function selectRow(index)
     Panel.Destination()
 end
 
-function Panel.ChooseZone()
-    selectRow(tonumber(string.match(SystemData.ActiveWindow.name, "(%d+)$")))
+local function shiftClick(flags)
+    return flags and SystemData.ButtonFlags and flags == SystemData.ButtonFlags.SHIFT
+end
+
+function Panel.ChooseZone(flags)
+    selectRow(activeRow(), shiftClick(flags))
 end
 
 function Panel.ChooseFirst()
@@ -746,10 +796,9 @@ end
 
 function Panel.Clear()
     if not zone then return end
-    stopPlacing()
+    Panel.CancelLocationShare()
     releaseFocus()
     GPS.ClearWaypoint()
-    fill(nil)
 end
 
 function Panel.Share()
@@ -757,17 +806,28 @@ function Panel.Share()
     if GPS.Share() then Panel.Close() end
 end
 
-function Panel.PlaceHere()
-    if not zone then return end
-    if placing then stopPlacing(); return end
-    releaseFocus()
-    placing = true
-    local placed = GPS.PlaceHere()
-    if placed == false then
-        stopPlacing()
-    elseif placing then
+function Panel.ShareOnMove(x, y)
+    if not shareZone or not x or not y or (x == 0 and y == 0) then return end
+    local id = shareZone
+    Panel.CancelLocationShare()
+    if not pending and GameData.Player.zone == id then GPS.ShareLocation(x, y) end
+end
+
+function Panel.ShareLocation()
+    if pending then return end
+    if shareZone then Panel.CancelLocationShare(); return end
+    Panel.HideTip()
+    if zone then releaseFocus() end
+    if GPS.ShareLocation() ~= nil then return end
+    shareZone = GameData.Player.zone
+    RegisterEventHandler(SystemData.Events.PLAYER_POSITION_UPDATED, "Waystone.Panel.ShareOnMove")
+    RegisterEventHandler(SystemData.Events.PLAYER_ZONE_CHANGED, "Waystone.Panel.CancelLocationShare")
+    local message = "Take a step to share your location."
+    if zone and WindowGetShowing(form) then
         ButtonSetText(form .. "Here", towstring("Cancel"))
-        hint("Take a step to place the waypoint.")
+        hint(message)
+    else
+        TextLogAddEntry("Chat", 0, towstring(message))
     end
 end
 
@@ -809,7 +869,7 @@ function Panel.Submit()
     if current and current.fromMap and not current.name and current.zone == destinationZone and not npc
         and math.abs(current.x-x) < 0.01 and math.abs(current.y-y) < 0.01 then
         -- A label edit keeps the native pin, even at the edge of a cropped city.
-        GPS.SetLabel(label)
+        GPS.LabelActive(label)
         Panel.Close()
         return
     end
@@ -819,9 +879,8 @@ function Panel.Submit()
         Panel.Close()
         return
     end
-    local ok, reason = GPS.SetWaypoint(destinationZone, x, y, label, height, npc)
-    if not ok then hint(reason, "X"); return end
-    Panel.Close()
+    local ok, reason = GPS.SetWaypoint(destinationZone, x, y, label, height, npc, {source="Waystone", close=true})
+    if not ok then hint(reason, "X") end
 end
 
 function Panel.Destination()
@@ -831,6 +890,7 @@ end
 
 function Panel.Settings()
     switchTab("Settings")
+    LabelSetText(root .. "Zone", towstring("Settings"))
     refreshSettings()
 end
 
@@ -845,11 +905,13 @@ local function initialize()
         end
     end
     ButtonSetText(zones .. "Back", towstring("Back"))
+    ButtonSetText(zones .. "ClearHistory", towstring("Clear history"))
     LabelSetText(directory .. "GroupTitle", towstring("GROUPS"))
     LabelSetText(directory .. "ServiceTitle", towstring("SERVICES"))
     LabelSetText(directory .. "Caption", towstring("Search all"))
     LabelSetText(directory .. "Empty", towstring("No matching services"))
     ButtonSetText(directory .. "Clear", towstring("x"))
+    LabelSetText(zones .. "Caption", towstring("Search"))
     LabelSetText(zones .. "Empty", towstring("No matching zones"))
     ButtonSetText(zones .. "Clear", towstring("x"))
     ButtonSetText(zones .. "Prev", towstring("Previous"))
@@ -857,18 +919,20 @@ local function initialize()
     ButtonSetText(zones .. "Nearest", towstring("Nearest"))
     LabelSetText(zones .. "MyRanksText", towstring("My CR/RR"))
     for i = 1, pageSize do ButtonSetStayDownFlag(zones .. "Row" .. i, true) end
+    ButtonSetStayDownFlag(root .. "Settings", true)
     for key, label in pairs(tabs) do
         ButtonSetText(root .. key, towstring(label))
         ButtonSetStayDownFlag(root .. key, true)
     end
-    LabelSetText(form .. "Coordinates", towstring("Location"))
+    LabelSetText(form .. "Coordinates", towstring("LOCATION"))
     LabelSetText(form .. "NpcText", towstring("NPC spawn"))
     for _, key in ipairs({"X", "Y", "Height"}) do
         LabelSetText(form .. key .. "Label", towstring(key))
     end
     ButtonSetText(form .. "Clear", towstring("Clear"))
+    ButtonSetText(form .. "History", towstring("History"))
     ButtonSetText(form .. "Share", towstring("Share"))
-    ButtonSetText(form .. "Here", towstring("Place here"))
+    ButtonSetText(form .. "Here", hereLabel)
     ButtonSetText(form .. "Go", towstring("Set destination"))
     LabelSetText(options .. "Size", towstring("Arrow size"))
     ButtonSetText(options .. "Smaller", towstring("-"))
@@ -882,17 +946,20 @@ local function initialize()
 end
 
 local function showPanel(pageHandler)
+    if pending then return end
     if not DoesWindowExist(root) and not initialize() then return end
     if not zone then
         zone = GameData.Player.zone
         local point = GPS.GetWaypoint()
         if point and point.waiting then point = nil end
         setZone(point and point.zone or zone)
-        WindowSetDimensions(root, 480, 490)
+        WindowSetDimensions(root, 480, 606)
         fill(point)
         RegisterEventHandler(SystemData.Events.PLAYER_ZONE_CHANGED, "Waystone.Panel.Close")
     end
     WindowSetShowing(root, true)
+    -- A freshly created panel can show its popup layer before any dialog exists.
+    WindowSetShowing(root .. "Shade", false)
     pageHandler()
 end
 
@@ -900,8 +967,162 @@ function Panel.Open(settings)
     showPanel(settings == true and Panel.Settings or Panel.Destination)
 end
 
+local function comparisonRow(row, caption, point, x, y)
+    LabelSetText(row .. "Caption", towstring(caption))
+    LabelSetText(row .. "Name", point.label or point.npcName or point.name or towstring("Map location"))
+    LabelSetText(row .. "Zone", GPS.ZoneName(point.zone))
+    LabelSetText(row .. "Coords", towstring(string.format("(%.3f, %.3f)", x/1000, y/1000)))
+end
+
+local dragX, dragY
+function Panel.ConfirmMoving(moving)
+    local x, y = WindowGetScreenPosition(confirm)
+    if moving then
+        dragX, dragY = x, y
+        return
+    end
+    if dragX and (math.abs(x-dragX) > 3 or math.abs(y-dragY) > 3) then
+        local scale = WindowGetScale("Root")
+        GPS.settings.confirmPosition = {x=x/scale, y=y/scale}
+    end
+    dragX, dragY = nil, nil
+end
+
+local function positionConfirm(height)
+    WindowSetDimensions(confirm, 480, height)
+    WindowClearAnchors(confirm)
+    local pos = GPS.settings.confirmPosition
+    if type(pos) == "table" and type(pos.x) == "number" and type(pos.y) == "number" then
+        local w, h = WindowGetDimensions("Root")
+        WindowAddAnchor(confirm, "topleft", "Root", "topleft",
+            math.max(0, math.min(pos.x, w-480)), math.max(0, math.min(pos.y, h-height)))
+    else
+        WindowAddAnchor(confirm, "center", zone and root or "Root", "center", 0, 0)
+    end
+end
+
+local function ask(question, action, callback, incoming, current)
+    -- Never change the destination behind a button the player is about to press.
+    if pending then return false, "Finish the open Waystone prompt first." end
+    if not DoesWindowExist(confirm) then CreateWindow(confirm, false) end
+    if not DoesWindowExist(confirm) then return false, "Could not open the Waystone prompt." end
+    if zone then
+        Panel.HideTip()
+        releaseFocus()
+    end
+    local both = current ~= nil and incoming ~= nil
+    local height = both and 152 or ((current or incoming) and 76 or 0)
+    positionConfirm(188 + height)
+    WindowSetShowing(confirm .. "Compare", height > 0)
+    WindowSetShowing(confirm .. "Divider", both)
+    WindowSetShowing(confirm .. "Current", height > 0)
+    WindowSetShowing(confirm .. "Incoming", both)
+    if height > 0 then
+        WindowSetDimensions(confirm .. "Compare", 480, height)
+    end
+    if current then comparisonRow(confirm .. "Current", "CURRENT", current, current.x, current.y) end
+    if incoming then
+        if both then LabelSetTextColor(confirm .. "IncomingCaption", 255, 207, 117) end
+        local caption = incoming.source == "Chat" and "SHARED" or (incoming.source == "Addon" and "ADDON" or "DESTINATION")
+        comparisonRow(confirm .. (current and "Incoming" or "Current"), caption, incoming, incoming.mapX, incoming.mapY)
+    end
+    LabelSetText(confirm .. "Heading", towstring("Waystone"))
+    LabelSetText(confirm .. "Question", towstring(question))
+    ButtonSetText(confirm .. "Cancel", towstring(current and "Keep current" or "Cancel"))
+    ButtonSetText(confirm .. "Accept", towstring(action))
+    pending, proposal = callback, incoming
+    WindowSetShowing(confirm, true)
+    if zone then WindowSetShowing(root .. "Shade", WindowGetShowing(confirm) == true) end
+    return true
+end
+
+function Panel.ConfirmWaypoint(point, accept)
+    local current = GPS.GetWaypoint()
+    if current then return ask("Replace your current waypoint?", "Replace", accept, point, current) end
+    return ask("Set this waypoint?", "Set waypoint", accept, point)
+end
+
+function Panel.ConfirmClear(accept)
+    return ask("Clear your current waypoint?", "Clear waypoint", function()
+        accept()
+        if zone and WindowGetShowing(form) then fill(nil) end
+    end, nil, GPS.GetWaypoint())
+end
+
+function Panel.PendingPin()
+    if proposal and proposal.pinId then return proposal.pinId, proposal.zone, proposal.mapX, proposal.mapY end
+end
+
+function Panel.RenamePending(label, pinId)
+    if not proposal or proposal.pinId ~= pinId or (not pinId and not proposal.apiLabel) then return false end
+    proposal.label = label
+    local row = GPS.GetWaypoint() and "Incoming" or "Current"
+    LabelSetText(confirm .. row .. "Name", label or proposal.npcName or towstring("Map location"))
+    return true
+end
+
+local function dismiss()
+    pending, proposal = nil, nil
+    WindowSetShowing(confirm, false)
+    if zone then WindowSetShowing(root .. "Shade", false) end
+end
+
+function Panel.CancelConfirm()
+    if not pending then return end
+    dismiss()
+    Panel.CancelLocationShare()
+end
+
+function Panel.AcceptConfirm()
+    if not pending then return end
+    local callback = pending
+    dismiss()
+    local ok, reason = callback()
+    if not ok and reason then TextLogAddEntry("Chat", 0, towstring(reason)) end
+end
+
+local function historyRows()
+    local entries = {}
+    for _, p in ipairs(GPS.settings.history) do
+        local x, y = GPS.Links.Coordinates(p)
+        local coords = towstring(string.format("(%.3f, %.3f)", x/1000, y/1000))
+        local area, source = GPS.ZoneName(p.zone), towstring("via " .. p.source)
+        local name = p.label or p.name or towstring("Waypoint")
+        local key = name .. towstring(" ") .. area .. towstring(" ") .. source .. towstring(" ") .. coords
+        if p.name and p.name ~= name then key = key .. towstring(" ") .. p.name end
+        entries[#entries+1] = {saved=p, name=name, group=area, source=source, coords=coords, key=wstring.lower(key)}
+    end
+    return entries
+end
+
+local function openHistory()
+    switchTab("History")
+    LabelSetText(root .. "Zone", towstring("Waypoint history"))
+    openPicker(historyRows(), "History")
+end
+
+function Panel.History()
+    showPanel(openHistory)
+end
+
+function Panel.HistoryChanged()
+    if pickerKind ~= "History" then return end
+    list, lastQuery = historyRows(), nil
+    LabelSetText(zones .. "Empty", towstring(#list == 0 and "No waypoint history yet" or "No matching waypoints"))
+    Panel.FilterZones()
+end
+
+function Panel.ClearHistory()
+    if pickerKind ~= "History" or #GPS.settings.history == 0 then return end
+    ask("Clear this character's history?", "Clear history", function()
+        GPS.settings.history = {}
+        Panel.HistoryChanged()
+    end)
+end
+
 function Panel.OnHidden()
     if not zone then return end
+    Panel.CancelConfirm()
     leaveTab()
     selectedGroup = nil
     zone = nil
@@ -935,6 +1156,9 @@ function Panel.IconTip()
 end
 
 local helpText = {
+    Settings="Waystone Settings",
+    Journey="Compare travel options for the active waypoint.",
+    TravelRoute="Estimated from straight-line distances and likely landing points.",
     Categories="Find services, trainers and merchants for your side.",
     Flights="Choose a friendly flight master by name or zone.",
     Merchants="Find a seller by set, ward, slot or weapon type.",
@@ -944,7 +1168,7 @@ local helpText = {
     FormHeightLabel="Enter a height to see the jewel and flames before you hover.",
     FormTracking="Your final destination stays here on the way to a flight master.",
     FormShare="Put a waypoint link in your chat box.",
-    FormHere="Mark your current position so you can share it.",
+    FormHere="Put a link to your current location in chat.",
     OptionsSize="Use minus or plus to preview the arrow size.",
     OptionsLauncher="Type /way settings to restore the compass if you hide it.",
     OptionsLocked="Prevent accidental dragging of the arrow.",
@@ -963,10 +1187,12 @@ function Panel.Help()
     local name = SystemData.ActiveWindow.name
     local key = string.sub(name, #root+1)
     local text = helpText[key]
-    if key == "FormHere" and placing then
+    if key == "FormHere" and shareZone then
         text = "Stop waiting for your position."
     elseif key == "SwitchZone" then
         text = "Choose the zone for your coordinates."
+    elseif key == "ZonesCaption" and pickerKind then
+        text = "Shift-click a result to put its link in chat."
     elseif key == "FormNameLabel" then
         text = npc and "Enter the name exactly as it appears above the NPC." or "Leave this blank to display the coordinates."
     elseif key == "ZonesMerchantHint" then
@@ -1055,6 +1281,7 @@ end
 local function openWaypoint() Panel.Open(false) end
 local function openFlights() showPanel(Panel.Flights) end
 local function openMerchants() showPanel(Panel.Merchants) end
+local function openTravel() showPanel(Panel.Travel) end
 local function openCategories() showPanel(Panel.Categories) end
 local function openSettings() Panel.Open(true) end
 
@@ -1075,6 +1302,7 @@ function Panel.ArrowMenu()
     local point = GPS.GetWaypoint()
     addClear(menu, point)
     addShare(menu, point)
+    menu.AddMenuItem(towstring("History"), Panel.History, false, true)
     menu.Finalize()
 end
 
@@ -1086,12 +1314,15 @@ function Panel.IconMenu()
     menu.AddMenuItem(towstring("Waypoint"), openWaypoint, false, true)
     menu.AddMenuItem(towstring("Flights"), openFlights, false, true)
     menu.AddMenuItem(towstring("Gear"), openMerchants, false, true)
+    if GPS.Travel then menu.AddMenuItem(towstring("Travel"), openTravel, false, true) end
     if GPS.Categories then menu.AddMenuItem(towstring("Find services"), openCategories, false, true) end
     menu.AddMenuItem(towstring("Settings"), openSettings, false, true)
     menu.AddMenuDivider()
-    menu.AddMenuItem(towstring("Place waypoint here"), GPS.PlaceHere, false, true)
+    menu.AddMenuItem(towstring(shareZone and "Cancel location share" or "Share current location"),
+        Panel.ShareLocation, not GPS.Links or not GPS.Links.Ready(), true)
     local point = GPS.GetWaypoint()
     addShare(menu, point)
     addClear(menu, point)
+    menu.AddMenuItem(towstring("History"), Panel.History, false, true)
     menu.Finalize()
 end

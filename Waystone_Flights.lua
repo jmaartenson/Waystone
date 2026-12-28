@@ -48,7 +48,7 @@ Waystone.FlightMasters = {
         },
         [62] = {
             {10327, 22307, 29056, "Khazik Ironwing", id=1003009},
-            {6750, 21811, 29469, "Groth Thunderbeard", id=1003553},
+            {6750, 21811, 29469, "Groth Thunderbeard", id=1003553, hall=62},
         },
         [100] = {
             {54874, 58083, 5967, "Adelbert Lohr", id=450001},
@@ -114,6 +114,9 @@ Waystone.FlightMasters = {
         },
         [191] = {
             {59549, 43967, 10516, "Kreb Korkisson", id=93590},
+        },
+        [198] = {
+            {16033, 50143, 28123, "Harbrand Gyrohammer", id=42383, hall=162},
         },
         [200] = {
             {45622, 49988, 5014, "Magnar Coutrasson", id=3452},
@@ -226,7 +229,7 @@ Waystone.FlightMasters = {
         },
         [61] = {
             {28385, 36775, 12997, "Egzit Todarite", id=1004004},
-            {21155, 25532, 11863, "Wurrog Upsy", id=1004053},
+            {21155, 25532, 11863, "Wurrog Upsy", id=1004053, hall=61},
         },
         [100] = {
             {36913, 32965, 5230, "Arbaal Rothand", id=450004},
@@ -288,6 +291,9 @@ Waystone.FlightMasters = {
         },
         [161] = {
             {28735, 31265, 17548, "Gromuz Grubtoe", id=998},
+        },
+        [178] = {
+            {27524, 25021, 20536, "Voorbaz Chopfist", id=98299, hall=161},
         },
         [191] = {
             {55766, 7205, 10664, "Kogaz Wingflappa", id=98314},

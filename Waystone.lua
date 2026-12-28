@@ -16,6 +16,7 @@ local defaults = {scale=100, launcher=true, locked=false, clickthrough=false, et
 function GPS.LoadSettings(reset)
     local settings = GPS.settings
     if type(settings) ~= "table" then settings = {} end
+    if type(settings.history) ~= "table" then settings.history = {} end
     if settings.flames == nil then settings.flames = settings.ring end
     settings.ring = nil
     for key, value in pairs(defaults) do
@@ -33,7 +34,8 @@ local function applyArrow()
 end
 
 local function ensureWindow(name)
-    if not DoesWindowExist(name) then CreateWindow(name, false) end
+    if DoesWindowExist(name) then return true end
+    CreateWindow(name, false)
     return DoesWindowExist(name)
 end
 
@@ -82,6 +84,47 @@ local origins = {
     [161] = {409600, 98304, 411300, 99932}, [162] = {98304, 98304, 100857, 100264},
 }
 
+-- Guild interiors have a scene grid but no zone map.
+local hallCity = {[198]=162, [178]=161}
+origins[198] = {1310720,1540096}
+origins[178] = {327680,229376}
+local hallRoutes = {
+    [162]={inside=198, arrival={17538,49487}, exit={17661,49485,28012,"Sigmar's Hammer Exit"}},
+    [161]={inside=178, arrival={29558,28488}, exit={29555,28540,20386,"The Viper Pit Exit"}},
+    [62]={deck=28, portal={30859,34788,10989,"Flight portal"}, arrival={5933,20813}},
+    [61]={portal={28625,23839,10323,"Flight portal"}, arrival={22063,25903}},
+}
+
+local function guildAccess()
+    local guild = GameData.Guild
+    return guild and (guild.m_GuildID or 0) > 0 and (guild.m_GuildRank or 0) >= 6
+end
+
+local areaNames = {}
+local function inArea(zone, id)
+    local area = GameData.Player.area
+    if not id or not area or not area.name or not GetZoneAreaName then return false end
+    local key = zone*1000 + id
+    local name = areaNames[key]
+    if not name then
+        name = GetZoneAreaName(zone,id)
+        if not name or name == towstring("") then return false end
+        areaNames[key] = name
+    end
+    return area.name == name
+end
+
+-- Wurrog's deck has no area name. Both portals land within 110 feet
+-- of the flight master, on a separate platform from the guild room.
+local function onDeck(zone, x, y)
+    local path = hallRoutes[zone]
+    if not path or not path.portal then return false end
+    if inArea(zone,path.deck) then return true end
+    if not x or not y then return false end
+    local o = origins[zone]
+    return (x-o[1]-path.arrival[1])^2 + (y-o[2]-path.arrival[2])^2 <= 2400^2
+end
+
 -- Cities and Zandri have separate scenes even where their numeric offsets overlap.
 local region = {}
 for _, maps in ipairs({
@@ -101,8 +144,9 @@ function GPS.Connected(a, b)
     return a == b or (region[a] ~= nil and region[a] == region[b])
 end
 
--- Fortress maps share the camera grid but are poor shortcuts from outside.
-local fort = {[4]=true,[10]=true,[104]=true,[110]=true,[204]=true,[210]=true}
+-- Each fortress has one adjoining campaign zone. Flights can lead out,
+-- but a fortress is never a shortcut from another map.
+local fortExit = {[4]=3,[10]=9,[104]=103,[110]=109,[204]=203,[210]=209}
 local tierFour = {[region[3]]=true,[region[105]]=true,[region[205]]=true}
 local garden, zandri = 413, 191
 local trainer = {C=true, R=true, T=true}
@@ -123,11 +167,11 @@ local function inactiveSite()
     return order and 110 or 104
 end
 
--- Keep physical connections for manual waypoints. In the directory each
--- fortress is a separate destination, in either direction.
+-- Keep physical connections for manual waypoints. Services treat a fort
+-- as its own map, with an outbound exception for flights below.
 local function inRange(kind, zone, other)
     if zone == other then return true end
-    if kind and (kind == "X" or fort[zone] or fort[other]) then return false end
+    if kind and (kind == "X" or fortExit[zone] or fortExit[other]) then return false end
     return GPS.Connected(zone, other)
 end
 
@@ -136,8 +180,9 @@ end
 local currentMap, viaGarden, connected, capital, secondCapital, distant = 1, 2, 3, 4, 5, 6
 local function zonePriority(kind, zone, other)
     if zone == other then return currentMap end
+    if kind == "F" and fortExit[zone] == other then return connected end
     if inRange(kind, zone, other) then return connected end
-    if trainer[kind] and zone ~= zandri and not fort[zone] then
+    if trainer[kind] and zone ~= zandri and not fortExit[zone] then
         if other == garden and (kind == "C" or kind == "R") then return viaGarden end
         if tierFour[region[zone]] then
             local order = tonumber(GameData.Player.realm) == 1
@@ -148,13 +193,15 @@ local function zonePriority(kind, zone, other)
     return distant
 end
 
-function GPS.ZoneList(current, kind)
+function GPS.ZoneList(current, kind, locations)
     local list = {}
-    for id in pairs(origins) do
-        local name = GPS.ZoneName(id)
-        local order = zonePriority(kind, current, id)
-        local rank = order == currentMap and 1 or (order == connected and 2 or 3)
-        list[#list+1] = {id=id, name=name, rank=rank, key=wstring.lower(name), order=order}
+    for id in pairs(locations or origins) do
+        if locations or not hallCity[id] then
+            local name = GPS.ZoneName(id)
+            local order = zonePriority(kind, current, id)
+            local rank = order == currentMap and 1 or (order == connected and 2 or 3)
+            list[#list+1] = {id=id, name=name, rank=rank, key=wstring.lower(name), order=order}
+        end
     end
     table.sort(list, function(a, b)
         if a.order ~= b.order then return a.order < b.order end
@@ -271,29 +318,70 @@ end
 
 -- NPC spawn positions use the full zone grid, independent of the current
 -- camera origin and of the cropped map coordinates used for manual input.
-local departureCache = {}
+local departureCache = {[1]={}, [2]={}}
+local function departure(zone, spawn, door, extra)
+    local step = door or spawn
+    local area = door and spawn.hall or zone
+    local origin = origins[area]
+    return {zone=zone, spawn=spawn, name=towstring(spawn[4]), door=door, extra=extra,
+        worldX=origin[1]+step[1], worldY=origin[2]+step[2], height=step[3]}
+end
+
+local function walk(a,b)
+    return math.sqrt((a[1]-b[1])^2 + (a[2]-b[2])^2)
+end
+
+-- Cache the approaches, not guild eligibility or the player's current room.
+local function addHall(list,city,side,realm)
+    local path = hallRoutes[city]
+    local halls = GPS.Services and GPS.Services.W and GPS.Services.W[side]
+    local door = halls and halls[city] and halls[city][1]
+    if not path or not door then return end
+    local zone = path.inside or city
+    for _, spawn in ipairs(realm[zone] or {}) do
+        if spawn.hall == city then
+            local extra = walk(path.arrival,spawn)
+            if path.portal then
+                list.deck = departure(zone,spawn)
+                list.portal = departure(zone,spawn,path.portal,extra)
+                extra = extra + walk(door,path.portal)
+            end
+            list.gate = departure(zone,spawn,door,extra)
+        end
+    end
+end
+
+local function hallStep(list,city,x,y)
+    if not list.gate or not guildAccess() then return end
+    if list.deck and onDeck(city,x,y) then return list.deck end
+    if list.portal and inArea(city,list.gate.door.enterArea) then return list.portal end
+    return list.gate
+end
+
 local function departures(zone)
     local side = tonumber(GameData.Player.realm)
     local realm = GPS.FlightMasters and GPS.FlightMasters[side]
     if not realm or not origins[zone] then return end
-    if citySite[zone] and inactiveSite() == zone then return end
-    local maps = not fort[zone] and region[zone]
-    local key = side * 1000 + (maps and maps[1] or zone)
-    if departureCache[key] then return departureCache[key] end
+    local outside = fortExit[zone]
+    local blocked = citySite[zone] and inactiveSite() == zone
+    if blocked and not outside then return end
+    local maps = not outside and region[zone]
+    if outside and (blocked or not realm[zone]) then zone = outside end
+    -- A single exit map and its entire region have different flight lists.
+    local cache, key = departureCache[side], maps or zone
+    if cache[key] then return cache[key] end
     local list = {}
     for _, id in ipairs(maps or {zone}) do
-        local origin, spawns = origins[id], realm[id]
+        local spawns = realm[id]
         if spawns and inRange("F", zone, id) then
             for _, spawn in ipairs(spawns) do
-                list[#list+1] = {
-                    zone=id, worldX=origin[1]+spawn[1], worldY=origin[2]+spawn[2],
-                    height=spawn[3], name=towstring(spawn[4]), spawn=spawn,
-                }
+                if not spawn.hall or hallCity[id] then list[#list+1] = departure(id,spawn) end
             end
         end
     end
+    if hallRoutes[zone] then addHall(list,zone,side,realm) end
     if #list > 0 then
-        departureCache[key] = list
+        cache[key] = list
         return list
     end
 end
@@ -308,15 +396,26 @@ local function nearest(list, x, y, zone, localFirst)
             best, distance, priority = flight, squared, rank
         end
     end
+    local via = hallStep(list,zone,x,y)
+    if via then
+        local dx, dy = via.worldX-x, via.worldY-y
+        if via ~= list.gate or math.sqrt(dx*dx+dy*dy) + via.extra < math.sqrt(distance) then return via end
+    end
     return best
 end
 
 local function chooseDeparture(t, x, y)
-    local best = nearest(t.flights, x, y, t.playerZone, trainer[destination.preset])
+    local best = (t.fixedHall and hallStep(t.flights,t.playerZone,x,y))
+        or nearest(t.flights, x, y, t.playerZone, trainer[destination.preset])
     if best == t.flight then return end
     stopMarker(t)
-    t.landing, t.offered = nil, nil
-    t.flight, t.zone, t.height, t.npc = best, best.zone, best.height, wstring.lower(best.name)
+    t.landing, t.offered, t.chimed = nil, nil, nil
+    local door = best.door
+    local title = door and towstring(door[4]) or towstring("Flight master")
+    t.flight, t.zone, t.height, t.door = best, door and best.spawn.hall or best.zone, best.height, door
+    t.npc = wstring.lower(door and title or best.name)
+    t.objectName = door and door.objectName and wstring.lower(towstring(door.objectName))
+    LabelSetText(window .. "Title", title)
     t.worldX, t.worldY = best.worldX, best.worldY
     t.floor, t.eta, t.speed, t.sample, t.seconds = nil, nil, nil, nil, 0
     GPS.Panel.RefreshActive()
@@ -360,9 +459,7 @@ end
 
 local gemSize, flameWidth = 48
 local function startMarker(t)
-    if not DoesWindowExist(marker) then CreateWindow(marker, false) end
-    if not DoesWindowExist(foot) then CreateWindow(foot, false) end
-    if not DoesWindowExist(marker) or not DoesWindowExist(foot) then return end
+    if not ensureWindow(marker) or not ensureWindow(foot) then return end
     if not t.height and gemSize ~= 48 then
         WindowSetDimensions(marker .. "Gem", 48, 48)
         gemSize = 48
@@ -535,14 +632,17 @@ for _, id in ipairs({1,2,3,5,6,7,8,9,11,100,101,102,103,105,106,107,108,109,200,
     landings[id] = true
 end
 
-local function landingHint(offers)
+local function landingZone(offers, requireFare)
     local d = destination
+    local zone = hallCity[d.zone] or d.zone
     local best, distance
     if offers then
         for _, offer in ipairs(offers) do
             local id = offer.zoneNum
-            if offer.zoneAvailable and origins[id] and GPS.Connected(d.zone, id) then
-                if id == d.zone then best = id; break end
+            local known = offer.cost and (offer.cost == 0 or GameData.Player.money ~= nil)
+            if offer.zoneAvailable and origins[id] and GPS.Connected(zone, id) and (not requireFare or known)
+                and (not offer.cost or not GameData.Player.money or offer.cost <= GameData.Player.money) then
+                if id == zone then best = id; break end
                 local dx = d.worldX - origins[id][1] - 32768
                 local dy = d.worldY - origins[id][2] - 32768
                 local squared = dx*dx + dy*dy
@@ -551,9 +651,14 @@ local function landingHint(offers)
         end
     else
         local side = tonumber(GameData.Player.realm)
-        if landings[d.zone] or (side == 1 and (d.zone == 162 or d.zone == 62))
-            or (side == 2 and (d.zone == 161 or d.zone == 61)) then best = d.zone end
+        if landings[zone] or (side == 1 and (zone == 162 or zone == 62))
+            or (side == 2 and (zone == 161 or zone == 61)) then best = zone end
     end
+    return best
+end
+
+local function landingHint(offers)
+    local best = landingZone(offers)
     if best then return towstring("Fly to ") .. GPS.ZoneName(best) end
     return towstring("Choose a flight")
 end
@@ -563,7 +668,11 @@ local function draw(t, heading)
     if t.npc and t.playerZone == t.zone and (t.feet <= 5 or (t.offered and t.feet <= 20)) then
         local status = t.floor or "Check height"
         if not t.height then status = t.id and "Arrived" or "Hover over the NPC" end
-        if t.flights and (not t.floor or t.floor == "Here") then
+        if t.exit then
+            status = "Leave the guild hall"
+        elseif t.flights and t.door then
+            status = t.flight == t.flights.portal and "Use the portal" or "Enter the guild hall"
+        elseif t.flights and (not t.floor or t.floor == "Here") then
             t.landing = t.landing or landingHint()
             status = t.landing
         elseif status == "Here" then
@@ -602,6 +711,7 @@ function GPS.FlightOpened()
 end
 
 -- Only claim the MMNavigator name while opted in and the name is free.
+local clearNow
 local navigator = {isWPEnabled=false}
 local function setNavigator(enabled)
     if enabled and MMNavigator ~= nil and MMNavigator ~= navigator then
@@ -613,12 +723,14 @@ local function setNavigator(enabled)
         MMNavigator = navigator
     else
         if MMNavigator == navigator then MMNavigator = nil end
-        if destination and destination.pinId then GPS.ClearWaypoint() end
+        if GPS.Panel.PendingPin() then GPS.Panel.CancelConfirm() end
+        if destination and destination.pinId then clearNow() end
     end
 end
 
 local function updateListener(t)
-    local needed = t.arrived or type(WorldToScreen) == "function" or GPS.settings.trail
+    -- A waypoint at the player's feet has no bearing until they step away.
+    local needed = t.arrived or (t.feet and (type(WorldToScreen) == "function" or GPS.settings.trail))
     if needed and not t.updating then
         RegisterEventHandler(events.UPDATE_PROCESSED, "Waystone.Update")
         t.updating = true
@@ -633,7 +745,7 @@ function GPS.ApplySettings()
     if DoesWindowExist(window) then applyArrow() end
     if not target then return end
     if GPS.Trail and target.x and not target.waiting then
-        if GPS.settings.trail then GPS.Trail.Draw(target, origins[target.playerZone]) else GPS.Trail.Clear() end
+        if GPS.settings.trail then GPS.Trail.Draw(target, origins) else GPS.Trail.Clear() end
         updateListener(target)
     end
     if target.near then
@@ -658,9 +770,10 @@ function GPS.GetWaypoint()
     return {
         zone = d.zone, x = d.mapX, y = d.mapY, height = d.height, fromMap = d.mapPoint ~= nil,
         name = d.npcName, label = d.label, coords = d.coords,
-        waiting = target.waiting == true or target.flights ~= nil,
-        flightMaster = flight and {zone=flight.zone, name=flight.name, height=flight.height,
-            x=flight.worldX-origins[flight.zone][1], y=flight.worldY-origins[flight.zone][2]},
+        waiting = target.waiting == true or target.flights ~= nil or target.exit == true,
+        flightMaster = flight and {zone=flight.zone, name=flight.name, height=flight.spawn[3],
+            via=flight.door and towstring(flight.door[4]),
+            x=flight.spawn[1], y=flight.spawn[2]},
     }
 end
 
@@ -679,17 +792,10 @@ local function stopTracking(t)
     UnregisterEventHandler(events.PLAYER_POSITION_UPDATED, "Waystone.Move")
 end
 
-local placeZone
-function GPS.CancelPlace()
-    if not placeZone then return end
-    UnregisterEventHandler(events.PLAYER_POSITION_UPDATED, "Waystone.PlaceOnMove")
-    UnregisterEventHandler(events.PLAYER_ZONE_CHANGED, "Waystone.CancelPlace")
-    placeZone = nil
-end
-
 local function releaseWaypoint()
     hidePreview()
-    GPS.CancelPlace()
+    GPS.Panel.CancelLocationShare()
+    GPS.Panel.CancelConfirm()
     if not target then return end
     if destination.nearest and events.LOADING_END then
         UnregisterEventHandler(events.LOADING_END, "Waystone.NearestLoaded")
@@ -698,6 +804,7 @@ local function releaseWaypoint()
     if not target.waiting then stopTracking(target) end
     UnregisterEventHandler(events.PLAYER_ZONE_CHANGED, "Waystone.ZoneChanged")
     target, destination = nil, nil
+    if GPS.Travel then GPS.Travel.Track() end
     GPS.Panel.RefreshActive()
 end
 
@@ -705,13 +812,21 @@ function GPS.OnHidden()
     releaseWaypoint()
 end
 
-function GPS.ClearWaypoint()
+-- Automatic arrival, loading and shutdown never require a player response.
+clearNow = function()
     releaseWaypoint()
     if DoesWindowExist(window) and WindowGetShowing(window) then WindowSetShowing(window, false) end
 end
 
+function GPS.ClearWaypoint()
+    if not destination then clearNow(); return end
+    GPS.Panel.ConfirmClear(clearNow)
+end
+
 function GPS.NearestLoaded()
-    if destination and destination.nearest then GPS.ClearWaypoint() end
+    if destination and destination.hall and GameData.Player.zone == destination.zone then return end
+    if target and target.fixedHall and target.door then return end
+    if destination and destination.nearest then clearNow() end
 end
 
 local function startTracking(zone, previous)
@@ -720,10 +835,10 @@ local function startTracking(zone, previous)
     t.origin = origins[zone]
     t.elapsed, t.seconds, t.start, t.tried, t.retry, t.missed = 0, 0, -16384, 0, 0, 0
     -- Restore the arrow's full height after displaying a waiting plate.
-    WindowSetDimensions(window, 150, (t.flights or t.tunnel) and 156 or 136)
+    WindowSetDimensions(window, 150, (t.flights or t.tunnel or t.exit) and 156 or 136)
     applyArrow()
     RegisterEventHandler(events.PLAYER_POSITION_UPDATED, "Waystone.Move")
-    if t.door and t.door.enterArea and events.PLAYER_AREA_CHANGED then
+    if ((t.door and t.door.enterArea) or (t.flights and t.flights.portal)) and events.PLAYER_AREA_CHANGED then
         t.areaWatch = true
         RegisterEventHandler(events.PLAYER_AREA_CHANGED, "Waystone.AreaChanged")
     end
@@ -752,7 +867,7 @@ end
 local plate
 local function showDestination()
     local d = destination
-    if plate == "flight" then
+    if plate == "flight" or plate == "exit" then
         local area, name = GPS.ZoneName(d.zone), d.label or d.npcName
         local line = area
         if name and name ~= area then
@@ -768,29 +883,36 @@ local function showDestination()
     end
 end
 
-local function route(zone, previous)
+local function route(zone, previous, shortcut)
     local d = destination
-    local direct = GPS.Connected(d.zone, zone)
+    local exit = hallCity[zone] == d.zone and hallRoutes[d.zone].exit
+    local fixedHall = zone == d.hall and not onDeck(zone, previous and previous.x, previous and previous.y)
+    local direct = not fixedHall and not shortcut and GPS.Connected(d.zone, zone)
     local flights
-    if not direct then flights = departures(zone) end
+    if not direct and not exit then flights = departures(zone) end
     local tunnel = direct and d.mapPoint and d.mapPoint.tunnel
-    local mode = flights and "flight" or (tunnel and "tunnel" or nil)
+    local mode = exit and "exit" or flights and "flight" or tunnel and "tunnel" or nil
     if plate ~= mode then
         plate = mode
         WindowSetDimensions(window .. "Backing", plate and 322 or 232, plate and 68 or 48)
         WindowSetDimensions(window .. "Title", tunnel and 272 or 190, 22)
         WindowSetShowing(window .. "Destination", plate ~= nil)
         if flights then LabelSetText(window .. "Title", towstring("Flight master")) end
+        if exit then LabelSetText(window .. "Title", towstring("Guild hall exit")) end
     end
     showDestination()
-    if direct then
+    if exit then
+        local origin = origins[zone]
+        target = {zone=zone, worldX=origin[1]+exit[1], worldY=origin[2]+exit[2], height=exit[3],
+            npc=wstring.lower(towstring(exit[4])), door=exit, exit=true}
+    elseif direct then
         local door = d.mapPoint and d.mapPoint.hall
         local object = tunnel or door
         target = {zone=d.zone, worldX=d.worldX, worldY=d.worldY, height=d.height, npc=d.npc,
             chimed=d.chimed, mailbox=d.preset == "L", door=door, tunnel=tunnel,
             objectName=object and object.objectName and wstring.lower(towstring(object.objectName))}
     elseif flights then
-        target = {flights=flights}
+        target = {flights=flights, shortcut=shortcut, fixedHall=fixedHall}
     else
         -- No usable departure: retain only the zone listener.
         target = {waiting=true, playerZone=zone}
@@ -799,33 +921,52 @@ local function route(zone, previous)
         applyArrow()
         LabelSetText(window .. "Distance", towstring("Waiting for ") .. GPS.ZoneName(d.zone))
         WindowSetShowing(window, true)
+        if GPS.Travel then GPS.Travel.Track(d, target, origins) end
         return
     end
     startTracking(zone, previous)
+    if shortcut == nil and GPS.Travel then GPS.Travel.Track(d, target, origins) end
+end
+
+-- Travel can switch legs without replacing the waypoint, pin or history.
+function GPS.GuideFlight(useFlight)
+    local t = target
+    if not t or t.waiting or t.arrived or not GPS.Connected(t.playerZone, destination.zone) then return t end
+    stopTracking(t)
+    route(t.playerZone, t, useFlight)
+    GPS.Panel.RefreshActive()
+    return target
 end
 
 -- The two war rooms are areas within their capitals. The event argument
 -- is an influence ID, so compare the current area with its localized name.
 function GPS.AreaChanged()
     local t, area = target, GameData.Player.area
-    if not t or not t.areaWatch or GameData.Player.zone ~= t.zone then return end
+    if not t or not t.areaWatch or GameData.Player.zone ~= t.playerZone then return end
+    if t.flights then
+        if t.x then
+            local x,y = t.x,t.y
+            t.positionZone = nil
+            GPS.Move(x,y)
+        end
+        return
+    end
     local name = area and area.name
     if not name or name == towstring("") then return end
     if name == destination.npcName or (GetZoneAreaName and name == GetZoneAreaName(t.zone, t.door.enterArea)) then
-        GPS.ClearWaypoint()
+        clearNow()
     end
 end
 
 function GPS.CityChanged()
     local t = target
     if not t or not t.cityWatch then return end
-    local blocked = inactiveSite()
-    if destination.cityService and destination.zone == blocked then
-        GPS.ClearWaypoint()
-    elseif t.flights and t.playerZone == blocked then
-        -- The departure moved. Keep the final destination and wait for a usable route.
+    if destination.cityService and (destination.hall or destination.zone) == inactiveSite() then
+        clearNow()
+    elseif t.flights and t.flights ~= departures(t.playerZone) then
+        -- An evacuation camp opened or closed. Keep the final destination.
         stopTracking(t)
-        route(t.playerZone)
+        route(t.playerZone, t)
     end
 end
 
@@ -837,18 +978,19 @@ function GPS.ZoneChanged(zone)
     if zone == t.playerZone then return end
     local point = destination.mapPoint
     if point then point.here = nil end
-    if t.arrived or (destination.nearest and not inRange("F", t.playerZone, zone))
+    if t.arrived or (destination.nearest and zone ~= destination.zone and not inRange("F", t.playerZone, zone))
         or (point and point.hall and point.hall.enterZone and point.hall.enterZone == zone)
-        or (destination.cityService and destination.zone == inactiveSite()) then
-        GPS.ClearWaypoint()
+        or (destination.cityService and (destination.hall or destination.zone) == inactiveSite()) then
+        clearNow()
         return
     end
-    if not t.waiting and inRange(t.flights and "F" or nil, t.playerZone, zone) then
+    if not t.waiting and not t.shortcut and inRange(t.flights and "F" or nil, t.playerZone, zone) then
         -- Crossing the map seam need not change the camera's origin.
         stopMarker(t)
         if GPS.settings.trail and GPS.Trail then GPS.Trail.Clear() end
         t.playerZone = zone
         t.retry, t.tried, t.missed, t.floor = 0, 0, 0, nil
+        if GPS.Travel then GPS.Travel.Track(destination, t, origins) end
     else
         if not t.waiting then stopTracking(t) end
         route(zone)
@@ -859,7 +1001,7 @@ end
 function GPS.Update(elapsed)
     local t = target
     if not t or not t.updating then return end
-    if not WindowGetShowing(window) then GPS.ClearWaypoint(); return end
+    if not WindowGetShowing(window) then clearNow(); return end
     if GameData.Player.zone ~= t.playerZone then GPS.ZoneChanged() end
     if target ~= t then return end
     elapsed = elapsed or SystemData.UpdateProcessed.Time
@@ -867,12 +1009,12 @@ function GPS.Update(elapsed)
         t.trailTime = (t.trailTime or 0) + elapsed
         if t.trailTime >= 0.1 then
             t.trailTime = 0
-            GPS.Trail.Draw(t, origins[t.playerZone])
+            GPS.Trail.Draw(t, origins)
         end
     end
     t.elapsed = t.elapsed + elapsed
     if t.arrived then
-        if t.elapsed >= 1.5 then GPS.ClearWaypoint() end
+        if t.elapsed >= 1.5 then clearNow() end
     elseif WorldToScreen and t.elapsed >= 1/30 then
         updateEta(t, t.elapsed)
         local heading = camera(t, t.elapsed)
@@ -880,7 +1022,7 @@ function GPS.Update(elapsed)
         draw(t, heading)
         t.elapsed = 0
     end
-    if t.near then projectMarker(t, elapsed) end
+    if t.near and type(WorldToScreen) == "function" then projectMarker(t, elapsed) end
 end
 
 -- The first position after using a tunnel can precede the zone event.
@@ -905,8 +1047,15 @@ function GPS.Move(x, y)
         if not t or t.waiting or t.arrived then return end
     end
     if t.x == x and t.y == y and t.positionZone == t.playerZone then return end
+    if t.fixedHall and onDeck(t.playerZone,x,y) then
+        stopTracking(t)
+        t.x,t.y = x,y
+        route(t.playerZone,t)
+        GPS.Panel.RefreshActive()
+        return
+    end
     if t.tunnel and t.feet and t.feet <= 60 and atTunnelExit(t, x, y) then
-        GPS.ClearWaypoint()
+        clearNow()
         return
     end
     t.positionZone = t.playerZone
@@ -953,12 +1102,27 @@ local function cleanLabel(label)
     end
 end
 
-function GPS.SetLabel(label)
+local function labelActive(label)
     if not destination then return false end
-    destination.label = cleanLabel(label)
+    destination.label = label
+    local last = GPS.settings.history[1]
+    if last then
+        last.label = destination.label
+        GPS.Panel.HistoryChanged()
+    end
     showDestination()
     GPS.Panel.RefreshActive()
     return true
+end
+
+function GPS.LabelActive(label)
+    return labelActive(cleanLabel(label))
+end
+
+function GPS.SetLabel(label)
+    -- Addons can set a display label immediately after requesting a point.
+    label = cleanLabel(label)
+    return GPS.Panel.RenamePending(label) or labelActive(label)
 end
 
 function GPS.MapCoordinates(zone, x, y)
@@ -967,12 +1131,11 @@ function GPS.MapCoordinates(zone, x, y)
     return x, y
 end
 
-local mapListening, pendingClick
+local mapListening, pendingClick, canUsePreset
 
--- Use unscaled zone coordinates here.
-local function setWaypoint(zone, x, y, label, height, mapPoint, npc, preset, creatureId)
+-- Validate before opening a dialog or loading a saved point.
+function GPS.ValidatePoint(zone, x, y, label, height, mapPoint, npc)
     local origin = origins[zone]
-    local playerZone = GameData.Player.zone
     if not origin then
         return false, "Waystone doesn't support this zone."
     end
@@ -991,38 +1154,79 @@ local function setWaypoint(zone, x, y, label, height, mapPoint, npc, preset, cre
         end
         if not npcName then return false, "Enter the NPC's name." end
     end
+    return true, npcName
+end
+
+local function activate(d, request)
+    if request.playerZone and request.playerZone ~= GameData.Player.zone then
+        return false, "Your zone changed. Choose a new location."
+    end
+    if d.preset then
+        local valid, reason = canUsePreset(d.preset, d.zone, request.spawn)
+        if not valid then return false, reason end
+    end
     if not ensureWindow(window) then return false, "Could not show the waypoint arrow." end
+    if request.close then GPS.Panel.Close() end
+    local previous = target
+    releaseWaypoint()
+    destination = d
+    RegisterEventHandler(events.PLAYER_ZONE_CHANGED, "Waystone.ZoneChanged")
+    if d.nearest and events.LOADING_END then RegisterEventHandler(events.LOADING_END, "Waystone.NearestLoaded") end
+    route(GameData.Player.zone, previous)
+    if request.x and not target.x then GPS.Move(request.x, request.y) end
+    GPS.Panel.RefreshActive()
+    if d.mapPoint and mapListening and DoesWindowExist(mapDisplay) then GPS.MapPointsLoaded(mapDisplay) end
+    if GPS.Links then GPS.Links.Remember(d) end
+    return true
+end
+
+-- Compare the final waypoint, including its label and tracking behaviour.
+-- Links serialize the full grid to three decimal places.
+local function alreadyFollowing(d)
+    local old = destination
+    return old and old.zone == d.zone and old.preset == d.preset and old.creatureId == d.creatureId
+        and old.pinId == d.pinId and old.nearest == d.nearest and old.height == d.height
+        and old.npc == d.npc and (old.label or old.npcName) == (d.label or d.npcName)
+        and math.abs(old.mapX-d.mapX) < 0.001 and math.abs(old.mapY-d.mapY) < 0.001
+end
+
+-- Prepare one proposal for every source. Only acceptance replaces the live route.
+local function setWaypoint(zone, x, y, label, height, mapPoint, npc, request)
+    local valid, npcName = GPS.ValidatePoint(zone, x, y, label, height, mapPoint, npc)
+    if not valid then return false, npcName end
+    request = request or {}
+    local origin = origins[zone]
 
     -- The stock map projects into the full scene grid, even in cropped
     -- cities. Keep stored coordinates relative to the same origin as /way.
     if mapPoint then x, y = GPS.MapCoordinates(zone, x, y) end
-    local previous = target
-    releaseWaypoint()
-    destination = {
-        zone = zone, mapPoint = mapPoint, label = cleanLabel(label), preset = preset, creatureId = creatureId,
+    if request.saved and npcName then label = request.saved.label end
+    local d = {
+        zone = zone, mapPoint = mapPoint, label = cleanLabel(label), preset = request.preset,
+        creatureId = request.spawn and request.spawn.id, pinId = request.pinId,
+        source = request.source or "Addon", nearest = request.nearest,
+        apiLabel = not request.source and not request.pinId,
         cityService = mapPoint and mapPoint.cityService,
         worldX = x + (origin[3] or origin[1]), worldY = y + (origin[4] or origin[2]),
         mapX = x, mapY = y, height = height, npcName = npcName, npc = npcName and wstring.lower(npcName),
+        hall = request.spawn and request.spawn.hall,
         coords = towstring(string.format("%.3f, %.3f", x/1000, y/1000)),
     }
-    RegisterEventHandler(events.PLAYER_ZONE_CHANGED, "Waystone.ZoneChanged")
-    route(playerZone, previous)
-    GPS.Panel.RefreshActive()
-    if mapPoint and mapListening and DoesWindowExist(mapDisplay) then GPS.MapPointsLoaded(mapDisplay) end
-    return true
+    if alreadyFollowing(d) then return false, "You're already following this waypoint." end
+    return GPS.Panel.ConfirmWaypoint(d, function() return activate(d, request) end)
 end
 
-function GPS.SetWaypoint(zone, x, y, label, height, npc)
-    return setWaypoint(zone, x, y, label, height, nil, npc)
+function GPS.SetWaypoint(zone, x, y, label, height, npc, request)
+    return setWaypoint(zone, x, y, label, height, nil, npc, request)
 end
 
-function GPS.SetMapPoint(zone, x, y, label, here)
-    return setWaypoint(zone, x, y, label, nil, {zone=zone, x=x, y=y, here=here})
+function GPS.SetMapPoint(zone, x, y, label, here, request)
+    return setWaypoint(zone, x, y, label, nil, {x=x, y=y, here=here}, nil, request)
 end
 
 -- NPC spawns use the full zone grid, including the cropped parts of cities.
-function GPS.SetSpawn(zone, x, y, name, height)
-    return setWaypoint(zone, x, y, name, height, {zone=zone, x=x, y=y}, true)
+function GPS.SetSpawn(zone, x, y, name, height, request)
+    return setWaypoint(zone, x, y, name, height, {x=x, y=y}, true, request)
 end
 
 -- Consult the Tome on demand. A recurring event can return under a new ID.
@@ -1068,45 +1272,65 @@ local function friendlyKeep(id)
     return keep and keep.realmOwner == tonumber(GameData.Player.realm)
 end
 
+local function filterSpawns(zone, spawns, blocked, titles, firstOnly)
+    local matches, owners
+    for _, spawn in ipairs(spawns) do
+        local show = zone ~= blocked or spawn.role == "Fortress"
+        if show and spawn.hall then
+            show = spawn.hall ~= blocked and guildAccess()
+        elseif show and titles then
+            show = titles[towstring(string.lower(spawn.role))]
+        elseif show and spawn.keep then
+            -- Only active fronts need a keep lookup table.
+            if owners == nil then owners = activeFront(zone) and {} or false end
+            if owners and owners[spawn.keep] == nil then
+                owners[spawn.keep] = friendlyKeep(spawn.keep) or false
+            end
+            show = owners and owners[spawn.keep]
+        end
+        if show then
+            matches = matches or {}
+            matches[#matches+1] = spawn
+            if firstOnly then break end
+        end
+    end
+    return matches
+end
+
 function GPS.ServiceLocations(kind, firstOnly)
     local service = kind == "F" and GPS.FlightMasters or kind == "M" and GPS.Merchants
         or GPS.Services and GPS.Services[kind]
     local locations = service and service[tonumber(GameData.Player.realm)]
     if not locations then return end
     local blocked = (locations[162] or locations[161] or locations[110] or locations[104]) and inactiveSite()
-    if not locations[blocked] and kind ~= "Y" and kind ~= "K" and kind ~= "C" and kind ~= "D" then return locations end
+    local dynamic = kind == "Y" or kind == "K" or kind == "C" or kind == "D"
+    local flights = kind == "F"
+    if not dynamic and not flights and not locations[blocked] then return locations end
     local titles = kind == "Y" and liveTitles()
     if kind == "Y" and not titles then return end
-    local active, owners = nil, {}
+    -- Share unchanged lists. Filter guild access only on maps with hall flights.
+    local active
     for zone, spawns in pairs(locations) do
-        local front
-        for _, spawn in ipairs(spawns) do
-            local show = true
-            if zone == blocked and spawn.role ~= "Fortress" then
-                show = false
-            elseif titles then
-                show = titles[towstring(string.lower(spawn.role))]
-            elseif spawn.keep then
-                if front == nil then front = activeFront(zone) end
-                if front and owners[spawn.keep] == nil then
-                    owners[spawn.keep] = friendlyKeep(spawn.keep) or false
-                end
-                show = front and owners[spawn.keep]
-            end
-            if show then
-                active = active or {}
-                active[zone] = active[zone] or {}
-                table.insert(active[zone], spawn)
-                if firstOnly then return active end
-            end
+        local available = spawns
+        if dynamic or zone == blocked or (flights and (hallCity[zone] or hallRoutes[zone])) then
+            available = filterSpawns(zone, spawns, blocked, titles, firstOnly)
+        end
+        if available then
+            active = active or {}
+            active[zone] = available
+            if firstOnly then return active end
         end
     end
     return active
 end
 
-function GPS.SetPreset(kind, zone, spawn)
-    local cityService = citySite[zone] and spawn.role ~= "Fortress"
-    if cityService and zone == inactiveSite() then
+canUsePreset = function(kind, zone, spawn)
+    if spawn.hall and not guildAccess() then
+        return false, "This guild hall is unavailable."
+    end
+    local site = spawn.hall or zone
+    local cityService = citySite[site] and spawn.role ~= "Fortress"
+    if cityService and site == inactiveSite() then
         return false, "Reopen the list to find the current location."
     end
     if spawn.keep and not (activeFront(zone) and friendlyKeep(spawn.keep)) then
@@ -1118,10 +1342,26 @@ function GPS.SetPreset(kind, zone, spawn)
             return false, "The Tome doesn't list this event as active."
         end
     end
-    local point = {zone=zone, x=spawn[1], y=spawn[2], cityService=cityService}
+    return true, cityService
+end
+
+function GPS.SetPreset(kind, zone, spawn, request)
+    local valid, cityService
+    if spawn then valid, cityService = canUsePreset(kind, zone, spawn) end
+    if not valid then
+        -- A shared or saved entry can outlive its catalogue or event.
+        local saved = request and request.saved
+        if saved and not (spawn and spawn.hall) then
+            return GPS.SetMapPoint(zone, saved.x, saved.y, saved.label or saved.name, nil, request)
+        end
+        return false, cityService or "This location is unavailable."
+    end
+    local point = {x=spawn[1], y=spawn[2], cityService=cityService}
     if kind == "W" then point.hall = spawn end
     if kind == "X" then point.tunnel = spawn end
-    return setWaypoint(zone, point.x, point.y, spawn[4], spawn[3], point, true, kind, spawn.id)
+    request = request or {}
+    request.preset, request.spawn = kind, spawn
+    return setWaypoint(zone, point.x, point.y, spawn[4], spawn[3], point, true, request)
 end
 
 function GPS.Share()
@@ -1129,17 +1369,13 @@ function GPS.Share()
         TextLogAddEntry("Chat", 0, towstring("Set a waypoint first."))
         return false
     end
-    if not GPS.Links or not GPS.Links.Ready() then
-        TextLogAddEntry("Chat", 0, towstring("Waypoint links need the chat window."))
-        return false
-    end
-    return GPS.Links.Insert(destination)
+    return GPS.Links and GPS.Links.Insert(destination) or false
 end
 
 local function playerPosition(zone, x, y)
     if not x then
         local pos = LibSurveyor and LibSurveyor.PlayerLocation
-        if target and target.playerZone == zone and target.x then
+        if target and target.positionZone == zone and target.playerZone == zone and target.x then
             x, y = target.x, target.y
         elseif pos and pos.zoneId == zone then
             x, y = pos.worldX, pos.worldY
@@ -1148,53 +1384,41 @@ local function playerPosition(zone, x, y)
     if x and y and (x ~= 0 or y ~= 0) then return x, y end
 end
 
-local function placeAt(zone, x, y)
-    local o = origins[zone]
-    local ok, reason = GPS.SetMapPoint(zone, x-o[1], y-o[2], nil, true)
-    if ok then GPS.Move(x, y) else TextLogAddEntry("Chat", 0, towstring(reason)) end
-    return ok
-end
-
-function GPS.PlaceOnMove(x, y)
-    if not placeZone or not x or not y or (x == 0 and y == 0) then return end
-    local zone = placeZone
-    GPS.CancelPlace()
-    if zone == GameData.Player.zone then placeAt(zone, x, y) end
-end
-
-function GPS.PlaceHere()
+-- Travel advice uses the same departure and landing as the arrow.
+function GPS.TravelFlight(offers)
     local zone = GameData.Player.zone
-    if not origins[zone] then
+    local x, y = playerPosition(zone)
+    local flight = target and target.flight
+    if not flight and x then
+        local choices = departures(zone)
+        if choices then flight = nearest(choices, x, y, zone) end
+    end
+    return flight, destination and landingZone(offers, GPS.Connected(zone, destination.zone)), x, y
+end
+
+-- A missing position can be retried on the next movement event.
+function GPS.ShareLocation(x, y)
+    local zone = GameData.Player.zone
+    local o = origins[zone]
+    if not o then
         TextLogAddEntry("Chat", 0, towstring("Waystone doesn't support this zone."))
         return false
     end
-    local x, y = playerPosition(zone)
-    if x then
-        return placeAt(zone, x, y)
-    elseif not placeZone then
-        placeZone = zone
-        RegisterEventHandler(events.PLAYER_POSITION_UPDATED, "Waystone.PlaceOnMove")
-        RegisterEventHandler(events.PLAYER_ZONE_CHANGED, "Waystone.CancelPlace")
-        TextLogAddEntry("Chat", 0, towstring("Take a step to place the waypoint."))
-    end
+    if not GPS.Links or not GPS.Links.Ready() then return false end
+    x, y = playerPosition(zone, x, y)
+    if x then return GPS.Links.InsertPosition(zone, x-o[1], y-o[2]) end
 end
 
-function GPS.SetNearestFlight(x, y)
+function GPS.SetNearestFlight(x, y, request)
     local zone = GameData.Player.zone
     local list = departures(zone)
     if not list then return false, "No friendly flight master in this region." end
     x, y = playerPosition(zone, x, y)
     if not x then return false end
     local flight = nearest(list, x, y, zone)
-    local ok, reason = GPS.SetPreset("F", flight.zone, flight.spawn)
-    if ok then
-        -- Only an explicit Nearest choice ends on loading. Automatic
-        -- departures still lead to the player's original destination.
-        destination.nearest = true
-        if events.LOADING_END then RegisterEventHandler(events.LOADING_END, "Waystone.NearestLoaded") end
-        GPS.Move(x, y)
-    end
-    return ok, reason
+    request = request or {}
+    request.nearest, request.playerZone, request.x, request.y = true, zone, x, y
+    return GPS.SetPreset("F", flight.zone, flight.spawn, request)
 end
 
 -- Use the same filtered matches for the button, the route hint and the click.
@@ -1214,7 +1438,7 @@ function GPS.NearestOptions(matches, zone)
     return best < distant, preferred
 end
 
-function GPS.SetNearestPreset(matches, x, y)
+function GPS.SetNearestPreset(matches, x, y, request)
     local zone = GameData.Player.zone
     local available, preferred = GPS.NearestOptions(matches, zone)
     if not available then return false, "No matching locations in this region." end
@@ -1238,9 +1462,9 @@ function GPS.SetNearestPreset(matches, x, y)
         end
     end
     if not best then return false, "No matching locations in this region." end
-    local ok, reason = GPS.SetPreset(best.kind, best.id, best.spawn)
-    if ok then GPS.Move(x, y) end
-    return ok, reason
+    request = request or {}
+    request.playerZone, request.x, request.y = zone, x, y
+    return GPS.SetPreset(best.kind, best.id, best.spawn, request)
 end
 
 local mapHint = mapPin .. "Hint"
@@ -1287,7 +1511,7 @@ function GPS.MapPointsLoaded(display)
     if display ~= mapDisplay or not point then return end
     local map = EA_Window_WorldMap
     local x, y
-    if map.currentLevel == GameDefs.MapLevel.ZONE_MAP and map.currentMap == point.zone then
+    if map.currentLevel == GameDefs.MapLevel.ZONE_MAP and map.currentMap == destination.zone then
         x, y = MapGetPointForCoordinates(display, point.x, point.y)
     end
     if not x or not y then
@@ -1372,7 +1596,7 @@ function GPS.OpenMapMenu()
         menu.CreateContextMenu("WaystoneMap")
     end
     menu.AddMenuItem(towstring("Set Waystone waypoint"), function()
-        local ok, reason = GPS.SetMapPoint(point.zone, point.x, point.y, point.label)
+        local ok, reason = GPS.SetMapPoint(point.zone, point.x, point.y, point.label, nil, {source="Map"})
         if not ok then TextLogAddEntry("Chat", 0, towstring(reason)) end
     end, false, true)
     menu.Finalize()
@@ -1398,21 +1622,32 @@ function navigator.AddAsWaypoint(pin)
         if type(pin.worldX) ~= "number" or type(pin.worldY) ~= "number" then return false end
         x, y = pin.worldX - (origin[3] or origin[1]), pin.worldY - (origin[4] or origin[2])
     end
-    if navigator.isWaypoint(pin.id) and destination.zone == pin.zoneId and destination.mapX == x and destination.mapY == y then
-        return GPS.SetLabel(pin.label)
+    local pending, area, px, py = GPS.Panel.PendingPin()
+    if pending == pin.id then
+        if area == pin.zoneId and px == x and py == y then
+            return GPS.Panel.RenamePending(cleanLabel(pin.label), pin.id)
+        end
+        GPS.Panel.CancelConfirm()
     end
-    local ok, reason = GPS.SetWaypoint(pin.zoneId, x, y, pin.label)
-    if ok then destination.pinId = pin.id end
-    return ok, reason
+    if navigator.isWaypoint(pin.id) and destination.zone == pin.zoneId and destination.mapX == x and destination.mapY == y then
+        return GPS.LabelActive(pin.label)
+    end
+    return GPS.SetWaypoint(pin.zoneId, x, y, pin.label, nil, nil, {pinId=pin.id})
 end
 
 function navigator.OnWaypointPinEdit(pin)
-    if type(pin) ~= "table" or not navigator.isWaypoint(pin.id) then return false end
+    if type(pin) ~= "table" or not pin.id then return false end
+    if not navigator.isWaypoint(pin.id) and GPS.Panel.PendingPin() ~= pin.id then return false end
     return navigator.AddAsWaypoint(pin)
 end
 
 function navigator.RemoveAsWaypoint(pin)
-    if type(pin) ~= "table" or not navigator.isWaypoint(pin.id) then return false end
+    if type(pin) ~= "table" or not pin.id then return false end
+    if GPS.Panel.PendingPin() == pin.id then
+        GPS.Panel.CancelConfirm()
+        if not navigator.isWaypoint(pin.id) then return true end
+    end
+    if not navigator.isWaypoint(pin.id) then return false end
     GPS.ClearWaypoint()
     return true
 end
@@ -1436,6 +1671,7 @@ local function command(args)
     args = towstring(args or "") .. towstring(" ")
     if wstring.find(args, towstring("^%s*$")) then GPS.Panel.Toggle(); return end
     if wstring.find(wstring.lower(args), towstring("^%s*share%s*$")) then GPS.Share(); return end
+    if wstring.find(wstring.lower(args), towstring("^%s*history%s*$")) then GPS.Panel.History(); return end
     if wstring.find(wstring.lower(args), towstring("^%s*settings%s*$")) then
         GPS.Panel.Open(true)
         return
@@ -1446,7 +1682,7 @@ local function command(args)
     end
     local tag, _, name = wstring.find(args, towstring("^%s*[Tt][Aa][Gg]%s+(.*)$"))
     if tag then
-        if not GPS.SetLabel(name) then TextLogAddEntry("Chat", 0, towstring("Set a waypoint first.")) end
+        if not GPS.LabelActive(name) then TextLogAddEntry("Chat", 0, towstring("Set a waypoint first.")) end
         return
     end
     local _, _, x, y, z, label = wstring.find(args,
@@ -1463,12 +1699,12 @@ local function command(args)
     end
     if not x then
         TextLogAddEntry("Chat", 0, towstring("/way  |  /way 32.5 18 Rally  |  /way tag New name  |  /way share  |  /way clear"))
-        TextLogAddEntry("Chat", 0, towstring("/way npc X Y [height] Name  |  /way settings"))
+        TextLogAddEntry("Chat", 0, towstring("/way npc X Y [height] Name  |  /way history  |  /way settings"))
         return
     end
     x, y = GPS.InputCoordinates(tonumber(x), tonumber(y))
     if not x then TextLogAddEntry("Chat", 0, towstring(y)); return end
-    local ok, reason = GPS.SetWaypoint(GameData.Player.zone, x, y, label, tonumber(z), npc)
+    local ok, reason = GPS.SetWaypoint(GameData.Player.zone, x, y, label, tonumber(z), npc, {source="Waystone"})
     if not ok then TextLogAddEntry("Chat", 0, towstring(reason)) end
 end
 
@@ -1495,7 +1731,7 @@ function GPS.OnShutdown()
         mapListening = nil
     end
     GPS.Panel.Close()
-    GPS.ClearWaypoint()
+    clearNow()
     setNavigator(false)
     if registered then
         LibSlash.UnregisterSlashCmd("way")

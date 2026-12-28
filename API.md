@@ -1,6 +1,6 @@
 # Waystone API for addon developers
 
-Call `Waystone.SetWaypoint` once from your button or menu handler. A successful call replaces the player's current destination, whoever set it. Waystone updates the arrow as the player moves, turns the camera or changes zones.
+Call `Waystone.SetWaypoint` once from your button or menu handler. The player confirms each request, including the first waypoint. The current destination stays active until the player accepts the new one. Accepted addon requests appear in the character's History as **via Addon**.
 
 ## Quick start
 
@@ -39,13 +39,13 @@ return ws.SetWaypoint(102, 32500, 18000, "South gate")
 - `label` accepts a string or wstring. Omit it to show the coordinates of an ordinary point.
 - For an ordinary point, omit `height` and `npc`. Any height from 0 to 65535, including zero, selects NPC mode. Pass the NPC's exact name as `label`. If you don't know the height, pass `nil, true` for the last two arguments.
 
-Success returns `true`, even when the player is outside the destination's region. A rejected call returns `false` and a reason string, leaving the previous waypoint intact. Check the boolean instead of matching the text.
+A return value of `true` means Waystone opened a confirmation. The player can still cancel. Until confirmation, `GetWaypoint()` returns the previous destination or `nil`. Invalid input, a duplicate of the active waypoint or an open prompt return `false` and a reason string. A different label allows a new request.
 
 ### NPCs and flight masters
 
 For raw spawn coordinates, call `Waystone.SetSpawn(zone, x, y, name, height)`. It accepts the full zone grid from 0 to 65536, applies city map offsets and places a private map pin. Height is optional. For example, `Waystone.SetSpawn(162, 32437, 49170, "Garn Wirrim", 13741)` selects the Havoc vendor in Altdorf. On the city map, that spot is `29.884, 47.210`.
 
-To change the displayed title while keeping the NPC name for matching, call `SetLabel` after setting the waypoint.
+To give a proposed NPC waypoint a custom title while keeping the name for matching, call `SetLabel` immediately after a successful request.
 
 ```lua
 local ws = Waystone
@@ -61,9 +61,9 @@ return ok, reason
 
 Once the player is in the NPC's zone and within 120 feet of the spawn, hovering over or selecting a matching NPC can attach the jewel. Matching ignores case and the client's name suffix. If several NPCs share a name, the first match can be the wrong one. With a known height and `WorldToScreen`, Waystone can show the jewel and flames before a match.
 
-`Waystone.SetNearestFlight()` selects the closest friendly flight master in the current region. It returns `true` on success or `false` with a reason if there's no friendly departure. If the player's position is unknown, it returns `false` without a reason. You can then pass the world coordinates from `PLAYER_POSITION_UPDATED` to `Waystone.SetNearestFlight(worldX, worldY)`.
+`Waystone.SetNearestFlight()` proposes the closest friendly flight master in the current region. It returns `true` when the prompt opens or `false` with a reason if there's no friendly departure. If the player's position is unknown, it returns `false` without a reason. You can then pass the world coordinates from `PLAYER_POSITION_UPDATED` to `Waystone.SetNearestFlight(worldX, worldY)`.
 
-Only this shortcut clears the waypoint at the next loading screen. Automatic flight guidance keeps the final destination. Both exclude flight masters in fortresses outside the player's current zone. A manually selected fortress waypoint still uses the connected map grid.
+This shortcut clears after the flight. Entering a guild hall or using its flight portal preserves the selected flight master. Automatic flight guidance keeps the final destination. From a fortress, both use an active friendly evacuation camp first, then the adjoining Tier 4 zone. A manually selected fortress waypoint still uses the connected map grid.
 
 ## Read, rename or clear
 
@@ -84,16 +84,16 @@ return point.label or point.coords, point.waiting
 | `coords` | Display text such as `9.852, 59.088`. |
 | `label` | Display title or `nil` when showing coordinates. |
 | `name`, `height` | Original NPC name and optional numeric height. Both are `nil` for an ordinary point. |
-| `waiting` | `true` outside the destination's connected region, including while the arrow points to a flight master. |
-| `flightMaster` | A fresh table with the current departure's `zone`, `name`, `x`, `y` and `height`, or `nil` when none is selected. These coordinates use the full zone grid, even in cities. |
+| `waiting` | `true` while waiting for a zone or following an intermediate leg, including a flight within a connected region. |
+| `flightMaster` | A fresh table with the departure's `zone`, `name`, `x`, `y` and `height`, or `nil` when none is selected. The coordinates describe the NPC on the full zone grid. The optional `via` field names the guild entrance or portal the arrow currently points to. |
 
 The waypoint's coordinates, label and NPC details always describe the final destination. Keep text fields wide on WAR.exe. WAR-64 uses UTF-8 strings.
 
-`Waystone.SetLabel(text)` changes the display title and keeps the pin and NPC name. Pass `nil` or blank text to show coordinates again. It returns `true` for an active or waiting point and `false` when there is no point.
+`Waystone.SetLabel(text)` changes the pending API request's title if there is one. Otherwise it renames the active or waiting destination. It keeps the pin and NPC name. Pass `nil` or blank text to remove a custom title. It returns `false` if there is no point to rename.
 
-`Waystone.ClearWaypoint()` clears the current destination and returns no values. It is safe to call with no point. Clear only when the player asks. A timer or shutdown handler could clear a destination the player set elsewhere.
+`Waystone.ClearWaypoint()` asks the player to clear the current destination and returns no values. Call it only from a player action. Automatic arrival and loading cleanup need no confirmation.
 
-Ordinary points clear shortly after the player gets within five feet. A pin placed with **Place here** stays until the player leaves that radius and returns. NPC destinations stay until cleared or replaced, except for `SetNearestFlight()`. Reloading the UI or logging out clears either kind.
+Ordinary points clear shortly after the player gets within five feet. If the player accepts a shared location while already standing there, the pin stays until they leave that radius and return. NPC destinations stay until cleared or replaced, except for `SetNearestFlight()`. Reloading the UI or logging out clears either kind.
 
 ## Sharing
 
@@ -124,10 +124,10 @@ Compatibility is off by default for each character. Turning it off removes Wayst
 | Member | Behaviour |
 |---|---|
 | `isWPEnabled` | Boolean flag for waypoint support. |
-| `AddAsWaypoint(pin)` | Tracks a saved pin as an ordinary point and returns `true` on success. A rejected pin leaves the destination unchanged. |
+| `AddAsWaypoint(pin)` | Proposes a saved pin. The link becomes active when the player confirms. |
 | `isWaypoint(id)` | Returns `true` for the active or waiting pin's numeric ID. |
 | `OnWaypointPinEdit(pin)` | Updates the linked pin's label or coordinates. |
-| `RemoveAsWaypoint(pin)`, `OnWaypointPinDelete(pin)` | Clear the destination only if it still belongs to this pin. |
+| `RemoveAsWaypoint(pin)`, `OnWaypointPinDelete(pin)` | Withdraw a pending request for the pin or ask the player to clear it if active. |
 | `DoClickMap(...)` | Returns `false` so the caller can handle the click. |
 
-Pass the original pin table with a positive integer `id`, `zoneId`, `zoneX`, `zoneY` and an optional `label`. Keep `pinType` and `subType` intact. For recognised position reports and sightings, or pins with both zone coordinates missing, Waystone converts `worldX` and `worldY` to local map coordinates. Calling `Waystone.SetWaypoint` successfully breaks the link even when the coordinates match.
+Pass the original pin table with a positive integer `id`, `zoneId`, `zoneX`, `zoneY` and an optional `label`. Keep `pinType` and `subType` intact. For recognised position reports and sightings, or pins with both zone coordinates missing, Waystone converts `worldX` and `worldY` to local map coordinates. Accepting another waypoint breaks the link even when the coordinates match.
