@@ -11,7 +11,7 @@ local directions = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"}
 -- instead be a flight master in the region the player can reach on foot.
 local destination, target, registered
 local defaults = {scale=100, launcher=true, locked=false, clickthrough=false, eta=true,
-    gem=true, flames=true, chime=true, mmnavigator=false}
+    gem=true, flames=true, chime=true, trail=false, mmnavigator=false}
 
 function GPS.LoadSettings(reset)
     local settings = GPS.settings
@@ -333,7 +333,8 @@ end
 function GPS.TargetUpdated(unit)
     local t, info = target, TargetInfo
     if not t or not t.listening or t.id then return end
-    if t.mailbox or t.tunnel then
+    local static = t.mailbox or t.tunnel or t.door
+    if static then
         local types = SystemData.TargetObjectType
         if not types or not types.STATIC or not info.UnitType or info:UnitType(unit) ~= types.STATIC then return end
     elseif not info:UnitIsNPC(unit) then
@@ -345,9 +346,9 @@ function GPS.TargetUpdated(unit)
     local clean = wstring.lower((wstring.gsub(name, towstring("%^.*$"), towstring(""))))
     if clean == t.npc or clean == t.objectName then
         t.id = id
-        -- A tunnel's native anchor is below the lip, even on hover.
-        if (t.mailbox or t.tunnel) and t.height and WorldToScreen then
-            t.noBase = t.tunnel ~= nil
+        -- Keep entrance markers at the opening even on hover.
+        if static and t.height and WorldToScreen then
+            t.noBase = not t.mailbox
             return
         end
         t.attached = true
@@ -464,7 +465,7 @@ local function projectMarker(t, elapsed)
     local x, y, z = t.worldX - t.origin[1], t.worldY - t.origin[2], -t.height
     local scale = WindowGetScale(marker)
     -- Project both markers from the lip so they follow the arch at any zoom.
-    local large = t.tunnel and t.tunnel.large
+    local large = t.door or (t.tunnel and t.tunnel.large)
     if t.tunnel then z = z - (large and 36 or 18) end
     local rise = t.mailbox and 160 or (large and 240 or 120)
     local high, mx, my = WorldToScreen(x, y, z - rise)
@@ -616,10 +617,25 @@ local function setNavigator(enabled)
     end
 end
 
+local function updateListener(t)
+    local needed = t.arrived or type(WorldToScreen) == "function" or GPS.settings.trail
+    if needed and not t.updating then
+        RegisterEventHandler(events.UPDATE_PROCESSED, "Waystone.Update")
+        t.updating = true
+    elseif not needed and t.updating then
+        UnregisterEventHandler(events.UPDATE_PROCESSED, "Waystone.Update")
+        t.updating = nil
+    end
+end
+
 function GPS.ApplySettings()
     setNavigator(GPS.settings.mmnavigator)
     if DoesWindowExist(window) then applyArrow() end
     if not target then return end
+    if GPS.Trail and target.x and not target.waiting then
+        if GPS.settings.trail then GPS.Trail.Draw(target, origins[target.playerZone]) else GPS.Trail.Clear() end
+        updateListener(target)
+    end
     if target.near then
         WindowSetShowing(marker .. "Gem", GPS.settings.gem)
         WindowSetShowing(foot .. "Flames", GPS.settings.flames and target.height ~= nil)
@@ -649,7 +665,9 @@ function GPS.GetWaypoint()
 end
 
 local function stopTracking(t)
+    if GPS.settings.trail and GPS.Trail then GPS.Trail.Clear() end
     stopMarker(t)
+    if t.areaWatch then UnregisterEventHandler(events.PLAYER_AREA_CHANGED, "Waystone.AreaChanged") end
     if t.cityWatch then UnregisterEventHandler(events.CAMPAIGN_CITY_UPDATED, "Waystone.CityChanged") end
     if t.flights and events.INTERACT_SHOW_FLIGHTMASTER then
         UnregisterEventHandler(events.INTERACT_SHOW_FLIGHTMASTER, "Waystone.FlightOpened")
@@ -705,6 +723,10 @@ local function startTracking(zone, previous)
     WindowSetDimensions(window, 150, (t.flights or t.tunnel) and 156 or 136)
     applyArrow()
     RegisterEventHandler(events.PLAYER_POSITION_UPDATED, "Waystone.Move")
+    if t.door and t.door.enterArea and events.PLAYER_AREA_CHANGED then
+        t.areaWatch = true
+        RegisterEventHandler(events.PLAYER_AREA_CHANGED, "Waystone.AreaChanged")
+    end
     if events.CAMPAIGN_CITY_UPDATED and (destination.cityService or (t.flights and citySite[zone])) then
         t.cityWatch = true
         RegisterEventHandler(events.CAMPAIGN_CITY_UPDATED, "Waystone.CityChanged")
@@ -762,9 +784,11 @@ local function route(zone, previous)
     end
     showDestination()
     if direct then
+        local door = d.mapPoint and d.mapPoint.hall
+        local object = tunnel or door
         target = {zone=d.zone, worldX=d.worldX, worldY=d.worldY, height=d.height, npc=d.npc,
-            chimed=d.chimed, mailbox=d.preset == "L", tunnel=tunnel,
-            objectName=tunnel and tunnel.objectName and wstring.lower(towstring(tunnel.objectName))}
+            chimed=d.chimed, mailbox=d.preset == "L", door=door, tunnel=tunnel,
+            objectName=object and object.objectName and wstring.lower(towstring(object.objectName))}
     elseif flights then
         target = {flights=flights}
     else
@@ -778,6 +802,18 @@ local function route(zone, previous)
         return
     end
     startTracking(zone, previous)
+end
+
+-- The two war rooms are areas within their capitals. The event argument
+-- is an influence ID, so compare the current area with its localized name.
+function GPS.AreaChanged()
+    local t, area = target, GameData.Player.area
+    if not t or not t.areaWatch or GameData.Player.zone ~= t.zone then return end
+    local name = area and area.name
+    if not name or name == towstring("") then return end
+    if name == destination.npcName or (GetZoneAreaName and name == GetZoneAreaName(t.zone, t.door.enterArea)) then
+        GPS.ClearWaypoint()
+    end
 end
 
 function GPS.CityChanged()
@@ -799,8 +835,10 @@ function GPS.ZoneChanged(zone)
     if not t then return end
     zone = zone or GameData.Player.zone
     if zone == t.playerZone then return end
-    if destination.mapPoint then destination.mapPoint.here = nil end
+    local point = destination.mapPoint
+    if point then point.here = nil end
     if t.arrived or (destination.nearest and not inRange("F", t.playerZone, zone))
+        or (point and point.hall and point.hall.enterZone and point.hall.enterZone == zone)
         or (destination.cityService and destination.zone == inactiveSite()) then
         GPS.ClearWaypoint()
         return
@@ -808,6 +846,7 @@ function GPS.ZoneChanged(zone)
     if not t.waiting and inRange(t.flights and "F" or nil, t.playerZone, zone) then
         -- Crossing the map seam need not change the camera's origin.
         stopMarker(t)
+        if GPS.settings.trail and GPS.Trail then GPS.Trail.Clear() end
         t.playerZone = zone
         t.retry, t.tried, t.missed, t.floor = 0, 0, 0, nil
     else
@@ -824,10 +863,17 @@ function GPS.Update(elapsed)
     if GameData.Player.zone ~= t.playerZone then GPS.ZoneChanged() end
     if target ~= t then return end
     elapsed = elapsed or SystemData.UpdateProcessed.Time
+    if GPS.settings.trail and GPS.Trail and not t.arrived then
+        t.trailTime = (t.trailTime or 0) + elapsed
+        if t.trailTime >= 0.1 then
+            t.trailTime = 0
+            GPS.Trail.Draw(t, origins[t.playerZone])
+        end
+    end
     t.elapsed = t.elapsed + elapsed
     if t.arrived then
         if t.elapsed >= 1.5 then GPS.ClearWaypoint() end
-    elseif t.elapsed >= 1/30 then
+    elseif WorldToScreen and t.elapsed >= 1/30 then
         updateEta(t, t.elapsed)
         local heading = camera(t, t.elapsed)
         updateProximity(t)
@@ -881,6 +927,7 @@ function GPS.Move(x, y)
     end
     if distance <= 5 and t.playerZone == t.zone and not t.npc then
         t.arrived, t.elapsed = true, 0
+        if GPS.settings.trail and GPS.Trail then GPS.Trail.Clear() end
         WindowSetShowing(arrow, false)
         LabelSetText(window .. "Distance", towstring("Arrived"))
     else
@@ -895,10 +942,7 @@ function GPS.Move(x, y)
         if not WorldToScreen and t.npc then updateProximity(t) end
         draw(t, t.heading)
     end
-    if not t.updating and (t.arrived or type(WorldToScreen) == "function") then
-        RegisterEventHandler(events.UPDATE_PROCESSED, "Waystone.Update")
-        t.updating = true
-    end
+    if not t.updating then updateListener(t) end
 end
 
 local function cleanLabel(label)
@@ -1075,6 +1119,7 @@ function GPS.SetPreset(kind, zone, spawn)
         end
     end
     local point = {zone=zone, x=spawn[1], y=spawn[2], cityService=cityService}
+    if kind == "W" then point.hall = spawn end
     if kind == "X" then point.tunnel = spawn end
     return setWaypoint(zone, point.x, point.y, spawn[4], spawn[3], point, true, kind, spawn.id)
 end

@@ -14,6 +14,7 @@ local choices = {
     Locked = "Lock arrow position",
     ClickThrough = "Click through arrow",
     Eta = "Show estimated arrival time",
+    Trail = "Show map trail",
     Gem = "Show jewel above NPCs",
     Flames = "Show blue flames at NPC feet",
     Chime = "Chime when a marker appears",
@@ -156,7 +157,7 @@ local pageSize = 7
 local list, matches, page
 local awaitingPosition, lastQuery
 local pickerKind, detailed, nearby, merchantFilter
-local directoryItems, directorySlots, firstCategory
+local groups, directoryItems, directorySlots, selectedGroup
 
 local slotNames = {
     HELM="Helm", SHOULDER="Shoulders", BODY="Chest", GLOVES="Gloves", BELT="Belt",
@@ -257,7 +258,7 @@ local nearestNames = {
     F="flight master", M="seller", C="career trainer", R="renown trainer", T="craft trainer",
     B="personal banker", V="guild vault", U="auctioneer", L="mailbox", A="craft supplier",
     H="barber surgeon", J="talisman merchant", E="herald", Y="herald", D="siege merchant", K="upgrade merchant",
-    I="rally master", X="tunnel entrance",
+    I="rally master", X="tunnel entrance", W="guild hall",
 }
 
 local function showWaiting(waiting)
@@ -402,7 +403,7 @@ local function leaveTab()
     stopPlacing()
     Panel.HideTip()
     stopWaiting()
-    directoryItems, directorySlots, firstCategory = nil, nil, nil
+    groups, directoryItems, directorySlots = nil, nil, nil
     list, matches, lastQuery = nil, nil, nil
     pickerKind, merchantFilter, nearby = nil, nil, nil
 end
@@ -508,10 +509,33 @@ function Panel.Merchants()
     openNPCs("Gear merchants", GPS.ServiceLocations("M"), "M")
 end
 
-local sections = {
-    {"Town services", "BVLUH", 1}, {"Trainers", "CRT", 7},
-    {"Merchants", "AJDK", 11}, {"Travel and events", "IXEY", 16},
-}
+local groupList, serviceList = directory .. "Groups", directory .. "Services"
+local allServices = "All services"
+local rowHeight, visibleRows = 30, 7
+local rowCounts = {}
+
+-- Reuse buttons across groups. Only visible rows count towards the scroll range.
+local function showRows(column, entries)
+    local isGroup = column == groupList
+    local parent = column .. "Rows"
+    for i, entry in ipairs(entries) do
+        local row = parent .. i
+        if not DoesWindowExist(row) then
+            CreateWindowFromTemplate(row, isGroup and "WaystoneGroupRow" or "WaystoneServiceRow", parent)
+            WindowAddAnchor(row, "topleft", parent, "topleft", isGroup and 9 or 0, (i-1)*rowHeight)
+            if isGroup then
+                ButtonSetStayDownFlag(row, true)
+                WindowSetTintColor(row .. "Selected", 231, 173, 79)
+            end
+        end
+        ButtonSetText(row, isGroup and towstring(entry) or entry.label)
+        WindowSetShowing(row, true)
+    end
+    for i=#entries+1,rowCounts[column] or 0 do WindowSetShowing(parent .. i, false) end
+    rowCounts[column] = #entries
+    ScrollWindowUpdateScrollRect(column)
+    ScrollWindowSetOffset(column, 0)
+end
 
 function Panel.FilterCategories()
     if not directoryItems then return end
@@ -519,30 +543,20 @@ function Panel.FilterCategories()
     if input == lastQuery then return end
     lastQuery = input
     local _, _, query = wstring.find(wstring.lower(input), towstring("^%s*(%S.-)%s*$"))
-    directorySlots, firstCategory = {}, nil
-    for _, section in ipairs(sections) do
-        local position = section[3]
-        for kind in string.gmatch(section[2], ".") do
-            local item = directoryItems[kind]
-            if item and (not query or wstring.find(item.key, query, 1, true)) then
-                directorySlots[section[3]] = section[1]
-                position = position+1
-                directorySlots[position] = item
-                firstCategory = firstCategory or item
-            end
+    local active = query and allServices or selectedGroup
+    for i, group in ipairs(groups) do
+        local row = groupList .. "Rows" .. i
+        ButtonSetPressedFlag(row, group == active)
+        WindowSetShowing(row .. "Selected", group == active)
+    end
+    directorySlots = {}
+    for _, item in ipairs(directoryItems) do
+        if (active == allServices or item.group == active) and (not query or wstring.find(item.key, query, 1, true)) then
+            directorySlots[#directorySlots+1] = item
         end
     end
-    for i=1,20 do
-        local button, item = directory .. "Item" .. i, directorySlots[i]
-        WindowSetShowing(button, item ~= nil)
-        if item then
-            local heading = type(item) == "string"
-            ButtonSetDisabledFlag(button, heading)
-            ButtonSetText(button, heading and towstring(string.upper(item)) or item.label)
-        end
-    end
-    WindowSetShowing(directory .. "Empty", firstCategory == nil)
-    WindowSetShowing(directory .. "Rule", firstCategory ~= nil)
+    showRows(serviceList, directorySlots)
+    WindowSetShowing(directory .. "Empty", #directorySlots == 0)
 end
 
 function Panel.ClearCategories()
@@ -553,29 +567,53 @@ function Panel.Categories()
     if not zone or not GPS.Categories then return end
     switchTab("Directory")
     LabelSetText(root .. "Zone", towstring("Service directory"))
-    directoryItems = {}
+    groups, directoryItems = {}, {}
+    local index = {}
     for _, category in ipairs(GPS.Categories) do
-        local kind, label = category[1], towstring(category[2])
+        local kind, label, group = category[1], towstring(category[2]), category[3]
         if (kind ~= "K" and kind ~= "Y") or GPS.ServiceLocations(kind, true) then
-            directoryItems[kind] = {kind=kind, label=label, key=wstring.lower(label)}
+            if not index[group] then
+                groups[#groups+1] = group
+                index[group] = #groups
+            end
+            local key = wstring.lower(label)
+            if kind == "W" then key = key .. towstring(" guildhouse guild house guildhall") end
+            directoryItems[#directoryItems+1] = {kind=kind, label=label, key=key, group=group}
         end
     end
+    groups[#groups+1] = allServices
+    index[allServices] = #groups
+    selectedGroup = index[selectedGroup] and selectedGroup or groups[1]
+    showRows(groupList, groups)
+    local skip = index[selectedGroup] - visibleRows
+    if skip > 0 then ScrollWindowSetOffset(groupList, skip*rowHeight) end
+    resetSearch(directory, Panel.FilterCategories, false)
+end
+
+local function activeRow()
+    return tonumber(SystemData.ActiveWindow.name:match("(%d+)$"))
+end
+
+function Panel.ChooseGroup()
+    local group = groups and groups[activeRow()]
+    if not group then return end
+    selectedGroup = group
     resetSearch(directory, Panel.FilterCategories, false)
 end
 
 local function chooseCategory(item)
-    if not zone or type(item) ~= "table" then return end
+    if not zone or not item then return end
     local locations = GPS.ServiceLocations(item.kind)
     if not locations then Panel.Categories(); return end
     openNPCs(item.kind == "E" and "Weekly heralds" or item.label, locations, item.kind)
 end
 
 function Panel.ChooseCategory()
-    if directorySlots then chooseCategory(directorySlots[tonumber(SystemData.ActiveWindow.name:match("(%d+)$"))]) end
+    if directorySlots then chooseCategory(directorySlots[activeRow()]) end
 end
 
 function Panel.FirstCategory()
-    chooseCategory(firstCategory)
+    if directorySlots then chooseCategory(directorySlots[1]) end
 end
 
 function Panel.Back()
@@ -739,7 +777,9 @@ local function initialize()
         end
     end
     ButtonSetText(zones .. "Back", towstring("Back"))
-    LabelSetText(directory .. "Caption", towstring("Filter"))
+    LabelSetText(directory .. "GroupTitle", towstring("GROUPS"))
+    LabelSetText(directory .. "ServiceTitle", towstring("SERVICES"))
+    LabelSetText(directory .. "Caption", towstring("Search all"))
     LabelSetText(directory .. "Empty", towstring("No matching services"))
     ButtonSetText(directory .. "Clear", towstring("x"))
     LabelSetText(zones .. "Empty", towstring("No matching zones"))
@@ -794,6 +834,7 @@ end
 function Panel.OnHidden()
     if not zone then return end
     leaveTab()
+    selectedGroup = nil
     zone = nil
     releaseFocus()
     UnregisterEventHandler(SystemData.Events.PLAYER_ZONE_CHANGED, "Waystone.Panel.Close")
@@ -839,6 +880,7 @@ local helpText = {
     OptionsLocked="Prevent accidental dragging of the arrow.",
     OptionsClickThrough="Let clicks and camera drags pass through the arrow and its nameplate.",
     OptionsEta="Estimate time left from your speed toward the waypoint.",
+    OptionsTrail="Show a dotted line to the arrow's target on the zone map and minimap.",
     OptionsGem="Show a jewel above the NPC when you get within 120 feet.",
     OptionsFlames="Mark the NPC's feet with blue flames when its height is known.",
     OptionsChime="Play a sound once when Waystone marks the NPC.",
@@ -951,6 +993,26 @@ local function openMerchants() showPanel(Panel.Merchants) end
 local function openCategories() showPanel(Panel.Categories) end
 local function openSettings() Panel.Open(true) end
 
+local function addClear(menu, point)
+    menu.AddMenuItem(towstring("Clear waypoint"), GPS.ClearWaypoint, not point, true)
+end
+
+local function addShare(menu, point)
+    menu.AddMenuItem(towstring("Share waypoint"), GPS.Share,
+        not point or not GPS.Links or not GPS.Links.Ready(), true)
+end
+
+function Panel.ArrowMenu()
+    if GPS.settings.clickthrough then return end
+    local menu = EA_Window_ContextMenu
+    if not menu then openWaypoint(); return end
+    menu.CreateContextMenu("WaystoneWindow")
+    local point = GPS.GetWaypoint()
+    addClear(menu, point)
+    addShare(menu, point)
+    menu.Finalize()
+end
+
 function Panel.IconMenu()
     Panel.HideTip()
     local menu = EA_Window_ContextMenu
@@ -964,8 +1026,7 @@ function Panel.IconMenu()
     menu.AddMenuDivider()
     menu.AddMenuItem(towstring("Place waypoint here"), GPS.PlaceHere, false, true)
     local point = GPS.GetWaypoint()
-    menu.AddMenuItem(towstring("Share waypoint"), GPS.Share,
-        not point or not GPS.Links or not GPS.Links.Ready(), true)
-    menu.AddMenuItem(towstring("Clear waypoint"), GPS.ClearWaypoint, not point, true)
+    addShare(menu, point)
+    addClear(menu, point)
     menu.Finalize()
 end

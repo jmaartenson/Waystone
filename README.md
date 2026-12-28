@@ -10,11 +10,13 @@ Unzip the Waystone folder into `Interface\AddOns`.
 
 Click the compass or type `/way` to open Waystone. You can enter coordinates, search for an NPC or right-click a spot on the map to set a waypoint. Hover over the map pin to see the waypoint's name or, if it's unnamed, its coordinates.
 
-**To clear a waypoint**, right-click the arrow or choose **Clear waypoint** from the compass menu. You can also click **Clear** on the Waypoint tab or type `/way clear`. Closing the panel keeps the waypoint active.
+Right-click the arrow or compass and choose **Share waypoint** or **Clear waypoint**. You can also click **Clear** on the Waypoint tab or type `/way clear`. Closing the panel keeps the waypoint active.
+
+Turn on **Show map trail** in Settings for a dotted line on the zone map and minimap. It points straight to the same target as the arrow, including a flight master on the way.
 
 Turn on **Click through arrow** in Settings if the arrow gets in the way while targeting or moving the camera. This disables clicks and dragging on the arrow and its nameplate.
 
-Use **Gear** to look up who sells the equipment you're after. **Find services** helps you locate trainers, bankers, mailboxes and more. Pick a location or use **Nearest** to find the closest match in your region.
+Use **Gear** to look up who sells the equipment you're after. In **Find services**, browse by group or search across all groups for trainers, bankers, mailboxes and guild halls. Pick a location or use **Nearest** to find the closest match in your region.
 
 For career and renown trainers, **Nearest** looks in your zone first. If there's no match, Waystone can guide you to a flight master for the Garden of Qu'aph. Fortress services count toward **Nearest** only while you're in that fortress.
 

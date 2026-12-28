@@ -6,6 +6,23 @@
         <Texture name="Waystone_Flames" file="Waystone_Flames.tga" />
     </Assets>
     <Windows>
+        <Window name="WaystoneTrailDotTemplate" show="false" savesettings="false" handleinput="false" layer="overlay" sticky="false">
+            <Size><AbsPoint x="8" y="8" /></Size>
+            <Windows>
+                <CircleImage name="$parentRim" texture="EA_TintableImage" numsegments="12" handleinput="false" layer="background">
+                    <Size><AbsPoint x="8" y="8" /></Size>
+                    <Anchors><Anchor point="center" relativePoint="center" /></Anchors>
+                    <TexCoords x="0" y="0" />
+                    <TintColor r="14" g="30" b="40" />
+                </CircleImage>
+                <CircleImage name="$parentLight" texture="EA_TintableImage" numsegments="12" handleinput="false">
+                    <Size><AbsPoint x="5" y="5" /></Size>
+                    <Anchors><Anchor point="center" relativePoint="center" /></Anchors>
+                    <TexCoords x="0" y="0" />
+                    <TintColor r="98" g="224" b="255" />
+                </CircleImage>
+            </Windows>
+        </Window>
         <Window name="WaystoneMapPinTemplate" show="false" handleinput="false" savesettings="false" layer="overlay">
             <Size><AbsPoint x="34" y="34" /></Size>
             <EventHandlers>
@@ -83,7 +100,7 @@
             <EventHandlers>
                 <EventHandler event="OnLButtonDown" function="Waystone.Panel.ArrowDown" />
                 <EventHandler event="OnLButtonUp" function="Waystone.Panel.ArrowUp" />
-                <EventHandler event="OnRButtonUp" function="Waystone.ClearWaypoint" />
+                <EventHandler event="OnRButtonUp" function="Waystone.Panel.ArrowMenu" />
                 <EventHandler event="OnHidden" function="Waystone.OnHidden" />
             </EventHandlers>
             <Windows>

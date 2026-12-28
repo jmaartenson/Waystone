@@ -99,6 +99,8 @@ Ordinary points clear shortly after the player gets within five feet. A pin plac
 
 Call `Waystone.Share()` from a player action to insert a link to the final waypoint in the chat input. It returns `true` on insertion and `false` if there's no waypoint, the chat UI is unavailable or the link is too long. The player chooses when to send it.
 
+Chat shows `36k, 42k` when both coordinates are exact multiples of 1,000. Otherwise both values keep three decimal places, as in `36.000, 42.125`. The link data and `GetWaypoint().coords` keep their original precision.
+
 For a location from a built-in list, the recipient's Waystone looks up the same ID and spawn coordinates for their side. It also checks event status and keep ownership where applicable. If the location is unavailable, the link opens an ordinary pin at the shared coordinates.
 
 ## Zone helpers

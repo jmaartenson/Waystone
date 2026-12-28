@@ -1,21 +1,22 @@
 -- Each service has a stable key for links. Locations use the full zone grid.
 Waystone.Categories = {
-    {"B", "Personal bankers"},
-    {"L", "Mailboxes"},
-    {"V", "Guild vaults"},
-    {"T", "Craft trainers"},
-    {"A", "Craft supplies"},
-    {"C", "Career trainers"},
-    {"R", "Renown trainers"},
-    {"U", "Auctioneers"},
-    {"H", "Barber surgeons"},
-    {"J", "Talisman merchants"},
-    {"E", "Heralds (Weekly Live Event)"},
-    {"Y", "Seasonal heralds"},
-    {"K", "Upgrade merchants"},
-    {"D", "Siege weapon merchants"},
-    {"I", "Rally masters"},
-    {"X", "Skaven tunnels"},
+    {"B", "Personal bankers", "Town services"},
+    {"V", "Guild vaults", "Town services"},
+    {"W", "Guild halls", "Town services"},
+    {"L", "Mailboxes", "Town services"},
+    {"U", "Auctioneers", "Town services"},
+    {"H", "Barber surgeons", "Town services"},
+    {"C", "Career trainers", "Trainers"},
+    {"R", "Renown trainers", "Trainers"},
+    {"T", "Craft trainers", "Trainers"},
+    {"A", "Craft supplies", "Merchants"},
+    {"J", "Talisman merchants", "Merchants"},
+    {"D", "Siege weapon merchants", "Merchants"},
+    {"K", "Upgrade merchants", "Merchants"},
+    {"I", "Rally masters", "Travel and events"},
+    {"X", "Skaven tunnels", "Travel and events"},
+    {"E", "Heralds (Weekly Live Event)", "Travel and events"},
+    {"Y", "Seasonal heralds", "Travel and events"},
 }
 Waystone.Services = {
     ["A"] = { -- Craft supplies
@@ -1982,6 +1983,24 @@ Waystone.Services = {
             },
             [161] = {
                 {27953, 43265, 17017, "Keeper Wrathwind", id=32582},
+            },
+        },
+    },
+    ["W"] = { -- Guild halls
+        [1] = {
+            [62] = {
+                {33386, 34926, 10953, "The War Room", id=620108, enterArea=24, objectName="Portal"},
+            },
+            [162] = {
+                {17713, 49477, 14183, "Sigmar's Hammer", id=99644, enterZone=198},
+            },
+        },
+        [2] = {
+            [61] = {
+                {28775, 26126, 10287, "WAAAGH! Room", id=610141, enterArea=22},
+            },
+            [161] = {
+                {33411, 29218, 17353, "The Viper Pit", id=289, enterZone=178},
             },
         },
     },

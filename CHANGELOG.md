@@ -1,5 +1,9 @@
 # Waystone changelog
 
+## 0.7.3 - 2026-12-28
+
+- Grouped services and added guild halls, optional map trails and a right-click menu on the arrow.
+
 ## 0.7.2 - 2026-12-27
 
 - Removed offers that require Liche Lord's Regalia or Tomb King's Reliquary.

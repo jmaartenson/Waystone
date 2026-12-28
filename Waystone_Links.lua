@@ -42,8 +42,12 @@ function Links.Insert(d)
     data = data .. encode(d.npcName) .. towstring(";") .. encode(d.label)
     local title = d.label or d.npcName
     if point and point.tunnel then title = title .. towstring(" - " .. point.tunnel.role) end
+    local coords = d.coords
+    if d.mapX % 1000 == 0 and d.mapY % 1000 == 0 then
+        coords = towstring(string.format("%dk, %dk", d.mapX/1000, d.mapY/1000))
+    end
     local text = towstring("[Waystone: ") .. (title and visible(title) .. towstring(" - ") or blank)
-        .. visible(GPS.ZoneName(d.zone)) .. towstring(" (") .. d.coords .. towstring(")]")
+        .. visible(GPS.ZoneName(d.zone)) .. towstring(" (") .. coords .. towstring(")]")
     local link = CreateHyperLink(data, text, {150,221,216}, {})
     if not link or wstring.len(link) > 1024 then
         TextLogAddEntry("Chat", 0, towstring("Shorten the waypoint name before sharing."))
