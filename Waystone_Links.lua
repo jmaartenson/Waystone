@@ -1,6 +1,7 @@
 local GPS = Waystone
+local actions = GPS.PlayerActions
 local Links = {}
-GPS.Links = Links
+actions.Links = Links
 local previous, active
 local prefix = towstring("Waystone:")
 local blank = towstring("")
@@ -51,7 +52,7 @@ function Links.Remember(d)
     end
     table.insert(history, 1, p)
     history[51] = nil
-    GPS.Panel.HistoryChanged()
+    actions.HistoryChanged()
 end
 
 function Links.Coordinates(p)
@@ -88,7 +89,7 @@ function Links.Insert(d)
 end
 
 function Links.InsertPosition(zone, x, y)
-    local valid, reason = GPS.ValidatePoint(zone, x, y, nil, nil, true)
+    local valid, reason = actions.ValidatePoint(zone, x, y, nil, nil, true)
     if not valid then
         TextLogAddEntry("Chat", 0, towstring(reason))
         return false
@@ -97,11 +98,7 @@ function Links.InsertPosition(zone, x, y)
 end
 
 local function resolve(kind, id, zone, x, y)
-    local catalog
-    if kind == "M" then catalog = GPS.Merchants
-    elseif kind == "F" then catalog = GPS.FlightMasters
-    elseif GPS.Services then catalog = GPS.Services[kind] end
-    local realm = catalog and catalog[tonumber(GameData.Player.realm)]
+    local realm = actions.Catalogue(kind)
     local entries = realm and realm[zone]
     if entries then
         for _, spawn in ipairs(entries) do
@@ -127,40 +124,43 @@ local function valid(p)
         local value = p[key]
         if value and type(value) ~= "string" and type(value) ~= "wstring" then return false end
     end
-    if p.id > 0 then return GPS.ValidatePoint(p.zone, p.x, p.y, nil, nil, true) end
+    if p.id > 0 then return actions.ValidatePoint(p.zone, p.x, p.y, nil, nil, true) end
     local npc = p.kind == "N" or p.kind == "S"
     if not npc and p.kind ~= "P" and p.kind ~= "G" then return false end
-    return GPS.ValidatePoint(p.zone, p.x, p.y, p.name, p.height, p.kind == "S" or p.kind == "G", npc)
+    return actions.ValidatePoint(p.zone, p.x, p.y, p.name, p.height, p.kind == "S" or p.kind == "G", npc)
 end
 
 local function parse(data)
     if wstring.len(data) > 1024 or wstring.find(data, towstring('[<>"%c]')) then return end
     local _, _, zone, x, y, kind, id, height, name, label = wstring.find(data,
-        towstring("^Waystone:1;(%d+);(%d+%.?%d*);(%d+%.?%d*);(%u);(%d+);(%d*);([^;]*);([^;]*)$"))
+        towstring("^Waystone:1;(%d+);(%d+%.?%d*);(%d+%.?%d*);(%u);(%d+);([^;]*);([^;]*);([^;]*)$"))
     if not zone then return end
+    local elevation = tonumber(tostring(height))
+    if height ~= blank and not (elevation and elevation >= 0 and elevation <= 65535) then return end
     local p = {zone=tonumber(zone), x=tonumber(x), y=tonumber(y), kind=tostring(kind), id=tonumber(id),
-        name=decode(name), label=decode(label), height=tonumber(height), source="Chat"}
+        name=decode(name), label=decode(label), height=elevation, source="Chat"}
     if valid(p) then return p end
 end
 
 -- Resolve a saved or shared preset against the current character and catalogue.
-function Links.Recall(p, close)
+function Links.Recall(p, fromHistory)
     local zone, x, y, kind, id = p.zone, p.x, p.y, p.kind, p.id
     local name, label, height = p.name, p.label, p.height
-    local request = {source=p.source, saved=p, close=close}
+    -- History retains the original source, but replay is a player selection.
+    local request = {source=p.source, saved=p, close=fromHistory, chatLink=not fromHistory and p.source=="Chat"}
     local ok, reason
     if id > 0 then
         local spawn = resolve(kind, id, zone, x, y)
-        ok, reason = GPS.SetPreset(kind, zone, spawn, request)
+        ok, reason = actions.SetPreset(kind, zone, spawn, request)
     elseif kind == "G" then
         -- Keep a location accepted at our feet until we leave and return.
-        ok, reason = GPS.SetMapPoint(zone, x, y, label, p.source == "Chat" and not label, request)
+        ok, reason = actions.SetMapPoint(zone, x, y, label, p.source == "Chat" and not label, request)
     elseif kind == "P" then
-        ok, reason = GPS.SetWaypoint(zone, x, y, label, nil, nil, request)
+        ok, reason = actions.SetWaypoint(zone, x, y, label, nil, nil, request)
     elseif kind == "N" then
-        ok, reason = GPS.SetWaypoint(zone, x, y, name, height, true, request)
+        ok, reason = actions.SetWaypoint(zone, x, y, name, height, true, request)
     elseif kind == "S" then
-        ok, reason = GPS.SetSpawn(zone, x, y, name, height, request)
+        ok, reason = actions.SetSpawn(zone, x, y, name, height, request)
     end
     if not ok then
         TextLogAddEntry("Chat", 0, towstring(reason or "Cannot open this waypoint."))

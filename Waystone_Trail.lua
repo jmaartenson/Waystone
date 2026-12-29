@@ -1,5 +1,5 @@
 local Trail = {}
-Waystone.Trail = Trail
+Waystone.PlayerActions.Trail = Trail
 
 local world = {display="EA_Window_WorldMapZoneViewMapDisplay", count=0}
 local minimaps = {

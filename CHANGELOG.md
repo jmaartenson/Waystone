@@ -1,5 +1,9 @@
 # Waystone changelog
 
+## 0.8.1 - 2026-12-29
+
+- Added confirmation settings, automatic waypoint updates for addons and nearby service lookups.
+
 ## 0.8.0 - 2026-12-28
 
 - Added waypoint history, travel suggestions and Shift-click sharing.

@@ -899,12 +899,75 @@
                             <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="332" /></Anchor></Anchors>
                         </Window>
                         <Button name="$parentDefaults" inherits="WaystoneAction">
+                            <Size><AbsPoint x="110" y="39" /></Size>
                             <Anchors><Anchor point="bottomleft" relativePoint="bottomleft" /></Anchors>
                             <EventHandlers>
                                 <EventHandler event="OnLButtonUp" function="Waystone.Panel.Defaults" />
                                 <EventHandler event="OnMouseOver" function="Waystone.Panel.Help" />
                                 <EventHandler event="OnMouseOverEnd" function="Waystone.Panel.HideTip" />
                             </EventHandlers>
+                        </Button>
+                        <Button name="$parentConfirmations" inherits="WaystoneAction">
+                            <Size><AbsPoint x="164" y="39" /></Size>
+                            <Anchors><Anchor point="bottom" relativePoint="bottom" /></Anchors>
+                            <EventHandlers>
+                                <EventHandler event="OnLButtonUp" function="Waystone.Panel.Confirmations" />
+                                <EventHandler event="OnMouseOver" function="Waystone.Panel.Help" />
+                                <EventHandler event="OnMouseOverEnd" function="Waystone.Panel.HideTip" />
+                            </EventHandlers>
+                        </Button>
+                        <Button name="$parentDone" inherits="WaystoneAction" font="font_clear_medium_bold">
+                            <Size><AbsPoint x="110" y="39" /></Size>
+                            <Anchors><Anchor point="bottomright" relativePoint="bottomright" /></Anchors>
+                            <EventHandlers><EventHandler event="OnLButtonUp" function="Waystone.Panel.Close" /></EventHandlers>
+                        </Button>
+                    </Windows>
+                </Window>
+                <Window name="$parentConfirmations" handleinput="true" show="false" popable="false">
+                    <Size><AbsPoint x="404" y="424" /></Size>
+                    <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="38" y="153" /></Anchor></Anchors>
+                    <Windows>
+                        <Label name="$parentHeading" inherits="WaystoneDirectoryHeading">
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="4" /></Anchor></Anchors>
+                        </Label>
+                        <Window name="$parentSet" inherits="WaystoneOption">
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="40" /></Anchor></Anchors>
+                        </Window>
+                        <Label name="$parentSetHint" inherits="WaystoneTravelDetail">
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="66" /></Anchor></Anchors>
+                        </Label>
+                        <Window name="$parentReplace" inherits="WaystoneOption">
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="104" /></Anchor></Anchors>
+                        </Window>
+                        <Label name="$parentReplaceHint" inherits="WaystoneTravelDetail">
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="130" /></Anchor></Anchors>
+                        </Label>
+                        <Window name="$parentClear" inherits="WaystoneOption">
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="168" /></Anchor></Anchors>
+                        </Window>
+                        <Label name="$parentClearHint" inherits="WaystoneTravelDetail">
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="194" /></Anchor></Anchors>
+                        </Label>
+                        <DynamicImage name="$parentRule" texture="Waystone_Panel" handleinput="false">
+                            <Size><AbsPoint x="402" y="1" /></Size>
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="229" /></Anchor></Anchors>
+                            <TexCoords x="36" y="405" /><TexDims x="160" y="1" />
+                        </DynamicImage>
+                        <Window name="$parentChatSet" inherits="WaystoneOption">
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="248" /></Anchor></Anchors>
+                        </Window>
+                        <Label name="$parentChatSetHint" inherits="WaystoneTravelDetail">
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="274" /></Anchor></Anchors>
+                        </Label>
+                        <Window name="$parentChatReplace" inherits="WaystoneOption">
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="312" /></Anchor></Anchors>
+                        </Window>
+                        <Label name="$parentChatReplaceHint" inherits="WaystoneTravelDetail">
+                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="338" /></Anchor></Anchors>
+                        </Label>
+                        <Button name="$parentBack" inherits="WaystoneAction">
+                            <Anchors><Anchor point="bottomleft" relativePoint="bottomleft" /></Anchors>
+                            <EventHandlers><EventHandler event="OnLButtonUp" function="Waystone.Panel.Settings" /></EventHandlers>
                         </Button>
                         <Button name="$parentDone" inherits="WaystoneAction" font="font_clear_medium_bold">
                             <Anchors><Anchor point="bottomright" relativePoint="bottomright" /></Anchors>

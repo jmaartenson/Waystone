@@ -10,11 +10,13 @@ Unzip the Waystone folder into `Interface\AddOns`.
 
 Click the compass or type `/way` to open Waystone. You can enter coordinates, search for an NPC or right-click a spot on the map to set a waypoint. Hover over the map pin to see the waypoint's name or, if it's unnamed, its coordinates.
 
-Waystone asks before setting, replacing or clearing a waypoint. If you're already following the same destination, Waystone tells you. A different label still gives you the choice to replace it. Drag the confirmation window to move it. Each character remembers its position.
+In **Settings > Confirmations**, choose whether Waystone asks before you set, replace or clear a waypoint. Chat links have separate settings for new waypoints and replacements. By default, only replacements need confirmation. Each character remembers these choices and where you drag the confirmation window.
 
-Open **History** on the Waypoint tab, right-click the arrow or compass, or type `/way history`. Each character keeps the last 50 destinations you confirmed. Search by name, zone, coordinates or source. **Clear history** leaves the active waypoint in place.
+An addon tracking a quest can set a waypoint when you have none and update it automatically as you change zones. Waystone always asks before an addon replaces a destination you chose or clears its own waypoint.
 
-Right-click the arrow or compass and choose **Share waypoint** or **Clear waypoint**. You can also click **Clear** on the Waypoint tab or type `/way clear`. Closing the panel keeps the waypoint active.
+Open **History** on the Waypoint tab, right-click the arrow or compass, or type `/way history`. Each character keeps the last 50 destinations you chose. Search by name, zone, coordinates or source. **Clear history** always asks first and leaves the active waypoint in place.
+
+Right-click the arrow or compass and choose **Clear waypoint** to stop tracking immediately. The **Clear** button on the Waypoint tab and `/way clear` follow your confirmation setting. Closing the panel keeps the waypoint active.
 
 The cog beside the close button opens **Settings**. Turn on **Show map trail** for a dotted line on the zone map and minimap. It points straight to the same target as the arrow. You can browse the next zone map to see where the trail continues.
 
@@ -42,7 +44,7 @@ To set your bind point, choose **Find services > Rally masters**. Search by NPC,
 
 Under **Find services > Skaven tunnels**, pick a tunnel or warcamp cave, or use **Nearest** to find one in your current zone. Each entry shows where it leads. For one-way trips, only your side's entrance appears. Waystone clears the waypoint when you come out the other side.
 
-**Shift-click** a destination in Flights, Gear, Find services or History to put a link in your chat box without changing your waypoint. Anyone can read the location, and players with Waystone can click the link to follow it.
+Right-click the arrow or compass and choose **Share waypoint** to link your current destination in chat. **Shift-click** a destination in Flights, Gear, Find services or History to share it without changing your waypoint. Anyone can read the location, and players with Waystone can click the link to follow it.
 
 Click **Share location** on the Waypoint tab or right-click the compass and choose **Share current location**. This puts a link to your position in the chat box. Once you send it, you can follow the link yourself.
 
@@ -54,12 +56,14 @@ Enable **MMNavigator compatibility** in Settings to let Waystone answer those ch
 
 ## For addon developers
 
-Your addon can offer a waypoint from a button or menu. This example asks the player to confirm a spot in High Pass using zone coordinates.
+Put this in a button handler to mark 32.5, 18 in High Pass. Replace `GateGuide` with your addon's module name.
 
 ```lua
 if Waystone and Waystone.SetWaypoint then
-    Waystone.SetWaypoint(102, 32500, 18000, "South gate")
+    local zoneId, x, y = 102, 32500, 18000
+    local options = { addonId = "GateGuide", label = "South gate" }
+    return Waystone.SetWaypoint(zoneId, x, y, options)
 end
 ```
 
-See [API.md](API.md) for NPC markers, coordinates and the other available calls.
+Reuse the same `addonId` to update your addon's waypoint without prompting. [API.md](API.md) shows how to mark NPCs, find the [nearest service or flight master](API.md#nearest-service-or-flight-master) and [check for a player's waypoint](API.md#update-your-addons-waypoint-automatically) before a background update.
