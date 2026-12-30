@@ -1,5 +1,9 @@
 # Waystone changelog
 
+## 0.8.3 - 2026-12-31
+
+- Waystone no longer asks for confirmation when an addon clears a waypoint it set.
+
 ## 0.8.2 - 2026-12-30
 
 - Added Quartermasters and improved route suggestions for guild portals, Skaven tunnels and the Garden of Qu'aph.

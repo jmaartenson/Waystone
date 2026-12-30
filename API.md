@@ -94,7 +94,7 @@ To update a tracked quest without prompting the player, check `Waystone.GetWaypo
 - If the returned `addonId` matches your addon's ID or is `"Addon"`, your addon can replace the waypoint silently.
 - Skip the update for a player choice (`addonId == nil`) or a different addon's ID. Replacing either requires confirmation.
 
-`"Addon"` is the shared ID for callers that omit their ID or pass a blank or zero value. An open prompt or a pending Nearest request can still block an update.
+Callers that omit their ID or pass a blank string, `0` or `"0"` share the ID `"Addon"`. They can update and clear each other's waypoints. Use a unique ID to keep your waypoint separate. An open prompt or a pending Nearest request can still block an update.
 
 ## Rename, clear or share a waypoint
 
@@ -103,5 +103,17 @@ To rename or clear a waypoint your addon set, `options.addonId` must match exact
 | Call | Behaviour |
 |---|---|
 | `Waystone.SetLabel(text, options)` | Renames your addon's pending request or active waypoint without changing the NPC name. Pass a string or wstring. Blank text or `nil` clears the title. Returns `true` on success, `false` otherwise. |
-| `Waystone.ClearWaypoint(options)` | Asks the player to clear the waypoint your addon set. Also cancels any pending Nearest request from your addon. Returns nothing. |
+| `Waystone.ClearWaypoint(options)` | Silently clears a waypoint with the same addon ID and cancels your pending Nearest request. Returns nothing. |
 | `Waystone.Share()` | Inserts a link to the active waypoint in the chat input for the player to send. Returns `true` on success, `false` otherwise. |
+
+### Stop tracking a quest
+
+When the player stops tracking a quest, pass the same ID you used to set its waypoint. Waystone 0.8.3 and later skip the confirmation prompt.
+
+```lua
+if Waystone and Waystone.ClearWaypoint then
+    Waystone.ClearWaypoint({ addonId = "GateGuide" })
+end
+```
+
+The current waypoint stays in place if the player chose it, the IDs differ, a confirmation is open or another caller has a pending Nearest request. A shared `"Addon"` waypoint requires the same shared ID to clear it.

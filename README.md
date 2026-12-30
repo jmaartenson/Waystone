@@ -12,7 +12,7 @@ Click the compass or type `/way` to open Waystone. You can enter coordinates, se
 
 In **Settings > Confirmations**, choose whether Waystone asks before you set, replace or clear a waypoint. Chat links have separate settings for new waypoints and replacements. By default, only replacements need confirmation. Each character remembers these choices and where you drag the confirmation window.
 
-An addon tracking a quest can set a waypoint when you have none and update it automatically as you change zones. Waystone always asks before an addon replaces a destination you chose or clears its own waypoint.
+An addon tracking a quest can update its waypoint as you change zones and clear it when you stop tracking the quest. Waystone asks before an addon replaces a destination you chose. Addons cannot clear your own waypoints.
 
 Open **History** on the Waypoint tab, right-click the arrow or compass, or type `/way history`. Each character keeps the last 50 destinations you chose. Search by name, zone, coordinates or source. **Clear history** always asks first and leaves the active waypoint in place.
 
@@ -70,4 +70,4 @@ if Waystone and Waystone.SetWaypoint then
 end
 ```
 
-Reuse the same `addonId` to update your addon's waypoint without prompting. [API.md](API.md) shows how to mark NPCs, find the [nearest service or flight master](API.md#nearest-service-or-flight-master) and [check for a player's waypoint](API.md#update-your-addons-waypoint-automatically) before a background update.
+Reuse the same `addonId` to update or [clear your addon's waypoint](API.md#stop-tracking-a-quest) without prompting. [API.md](API.md) shows how to mark NPCs, find the [nearest service or flight master](API.md#nearest-service-or-flight-master) and [check for a player's waypoint](API.md#update-your-addons-waypoint-automatically) before a background update.

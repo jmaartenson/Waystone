@@ -912,7 +912,9 @@ function GPS.ClearWaypoint(options)
     local id = callerId(options)
     if not id or (waitingNearest and waitingNearest.addonId ~= id) then return end
     if waitingNearest then actions.CancelNearest() end
-    if destination and destination.addonId == id and actions.CanRequest() then actions.ConfirmClear(clearNow) end
+    if destination and destination.addonId == id and actions.CanRequest() then
+        actions.ConfirmClear(clearNow, true)
+    end
 end
 
 function GPS.NearestLoaded()
