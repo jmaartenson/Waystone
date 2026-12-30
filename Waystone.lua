@@ -101,8 +101,10 @@ origins[178] = {327680,229376}
 local hallRoutes = {
     [162]={inside=198, arrival={17538,49487}, exit={17661,49485,28012,"Sigmar's Hammer Exit"}},
     [161]={inside=178, arrival={29558,28488}, exit={29555,28540,20386,"The Viper Pit Exit"}},
-    [62]={deck=28, portal={30859,34788,10989,"Flight portal"}, arrival={5933,20813}},
-    [61]={portal={28625,23839,10323,"Flight portal"}, arrival={22063,25903}},
+    [62]={deck=28, portal={30859,34788,10989,"Flight portal"}, arrival={5933,20813},
+        toRoom={5927,20676,nil,"War Room portal"}},
+    [61]={portal={28625,23839,10323,"Flight portal"}, arrival={22063,25903},
+        toRoom={22106,25914,nil,"WAAAGH! Room portal"}},
 }
 
 local function guildAccess()
@@ -133,6 +135,14 @@ local function onDeck(zone, x, y)
     if not x or not y then return false end
     local o = origins[zone]
     return (x-o[1]-path.arrival[1])^2 + (y-o[2]-path.arrival[2])^2 <= 2400^2
+end
+
+-- A hall transfer can update the zone before the coordinates. Connected
+-- outdoor maps legitimately keep positions on the previous grid.
+local function staleCityPosition(zone,x,y)
+    if not hallCity[zone] and not hallRoutes[zone] then return false end
+    local o = origins[zone]
+    return x < o[1] or y < o[2] or x > o[1]+65536 or y > o[2]+65536
 end
 
 -- Cities and Zandri have separate scenes even where their numeric offsets overlap.
@@ -178,21 +188,25 @@ local function inactiveSite()
     return order and 110 or 104
 end
 
+local routes = {origins=origins, halls=hallRoutes, onDeck=onDeck, inArea=inArea,
+    guildAccess=guildAccess, inactiveSite=inactiveSite}
+actions.Routes = routes
+
 -- Keep physical connections for manual waypoints. Services treat a fort
 -- as its own map, with an outbound exception for flights below.
-local function inRange(kind, zone, other)
+local function inRange(kind, zone, other, guildZones)
     if zone == other then return true end
     if kind and (kind == "X" or fortExit[zone] or fortExit[other]) then return false end
-    return GPS.Connected(zone, other)
+    return GPS.Connected(zone, other) or (guildZones and guildZones[other])
 end
 
 -- Keep the service list and Nearest in the same order. Only trainer
 -- searches can prefer a flight over another map in the same region.
 local currentMap, viaGarden, connected, capital, secondCapital, distant = 1, 2, 3, 4, 5, 6
-local function zonePriority(kind, zone, other)
+local function zonePriority(kind, zone, other, guildZones)
     if zone == other then return currentMap end
     if kind == "F" and fortExit[zone] == other then return connected end
-    if inRange(kind, zone, other) then return connected end
+    if inRange(kind, zone, other, guildZones) then return connected end
     if trainer[kind] and zone ~= zandri and not fortExit[zone] then
         if other == garden and (kind == "C" or kind == "R") then return viaGarden end
         if tierFour[region[zone]] then
@@ -206,10 +220,11 @@ end
 
 function actions.ZoneList(current, kind, locations)
     local list = {}
+    local guildZones = kind and kind~="F" and routes.GuildZones and routes.GuildZones(current)
     for id in pairs(locations or origins) do
         if locations or not hallCity[id] then
             local name = GPS.ZoneName(id)
-            local order = zonePriority(kind, current, id)
+            local order = zonePriority(kind, current, id, guildZones)
             local rank = order == currentMap and 1 or (order == connected and 2 or 3)
             list[#list+1] = {id=id, name=name, rank=rank, key=wstring.lower(name), order=order}
         end
@@ -405,14 +420,18 @@ local function departures(zone)
     end
 end
 
-local function nearest(list, x, y, zone, localFirst)
+local function nearest(list, x, y, zone, localFirst, paths)
     local best, distance, priority
     for _, flight in ipairs(list) do
         local rank = localFirst and flight.zone ~= zone and 2 or 1
         local dx, dy = flight.worldX-x, flight.worldY-y
-        local squared = dx*dx + dy*dy
-        if not best or rank < priority or (rank == priority and squared < distance) then
-            best, distance, priority = flight, squared, rank
+        local cost = dx*dx + dy*dy
+        if paths then
+            local feet = routes.Best(paths,flight.zone,flight.worldX,flight.worldY,math.sqrt(cost)/12)
+            cost = (feet*12)^2
+        end
+        if not best or rank < priority or (rank == priority and cost < distance) then
+            best, distance, priority = flight, cost, rank
         end
     end
     local via = hallStep(list,zone,x,y)
@@ -443,7 +462,7 @@ end
 local function foundMarker(t)
     if t.chimed then return end
     t.chimed = true
-    if not t.flights then destination.chimed = true end
+    if not t.flights and not t.exit then destination.chimed = true end
     local sound = GameData.Sound and GameData.Sound.HELP_TIPS_NEW
     if GPS.settings.chime and type(sound) == "number" and type(PlaySound) == "function" then PlaySound(sound) end
 end
@@ -590,7 +609,7 @@ local function projectMarker(t, elapsed)
     -- Project both markers from the lip so they follow the arch at any zoom.
     local large = t.door or (t.tunnel and t.tunnel.large)
     if t.tunnel then z = z - (large and 36 or 18) end
-    local rise = t.mailbox and 160 or (large and 240 or 120)
+    local rise = t.door and t.door.rise or (t.mailbox and 160 or (large and 240 or 120))
     local high, mx, my = WorldToScreen(x, y, z - rise)
     local visible, px, py = WorldToScreen(x, y, z)
     if high and visible then
@@ -658,6 +677,13 @@ for _, id in ipairs({1,2,3,5,6,7,8,9,11,100,101,102,103,105,106,107,108,109,200,
     landings[id] = true
 end
 
+local function canFly(offer, requireFare)
+    local money = GameData.Player.money
+    local known = offer.cost and (offer.cost == 0 or money ~= nil)
+    return offer.zoneAvailable and (not requireFare or known)
+        and (not offer.cost or not money or offer.cost <= money)
+end
+
 local function landingZone(offers, requireFare)
     local d = destination
     local zone = hallCity[d.zone] or d.zone
@@ -665,9 +691,7 @@ local function landingZone(offers, requireFare)
     if offers then
         for _, offer in ipairs(offers) do
             local id = offer.zoneNum
-            local known = offer.cost and (offer.cost == 0 or GameData.Player.money ~= nil)
-            if offer.zoneAvailable and origins[id] and GPS.Connected(zone, id) and (not requireFare or known)
-                and (not offer.cost or not GameData.Player.money or offer.cost <= GameData.Player.money) then
+            if canFly(offer,requireFare) and origins[id] and GPS.Connected(zone, id) then
                 if id == zone then best = id; break end
                 local dx = d.worldX - origins[id][1] - 32768
                 local dy = d.worldY - origins[id][2] - 32768
@@ -677,7 +701,8 @@ local function landingZone(offers, requireFare)
         end
     else
         local side = tonumber(GameData.Player.realm)
-        if landings[zone] or (side == 1 and (zone == 162 or zone == 62))
+        if landings[zone] or (GameData.Player.zone==garden and zone==zandri and d.preset=="M")
+            or (side == 1 and (zone == 162 or zone == 62))
             or (side == 2 and (zone == 161 or zone == 61)) then best = zone end
     end
     return best
@@ -694,7 +719,9 @@ local function draw(t, heading)
     if t.npc and t.playerZone == t.zone and (t.feet <= 5 or (t.offered and t.feet <= 20)) then
         local status = t.floor or "Check height"
         if not t.height then status = t.id and "Arrived" or "Hover over the NPC" end
-        if t.exit then
+        if t.step then
+            status = t.step.action
+        elseif t.exit then
             status = "Leave the guild hall"
         elseif t.flights and t.door then
             status = t.flight == t.flights.portal and "Use the portal" or "Enter the guild hall"
@@ -803,6 +830,10 @@ function GPS.GetWaypoint()
     }
 end
 
+function actions.ShortcutName()
+    if target and target.step then return towstring(target.step.entry[4]) end
+end
+
 local function stopTracking(t)
     if GPS.settings.trail and actions.Trail then actions.Trail.Clear() end
     stopMarker(t)
@@ -885,9 +916,27 @@ function GPS.ClearWaypoint(options)
 end
 
 function GPS.NearestLoaded()
+    if target and target.step and target.feet and target.feet<=60 then
+        target.stepLoaded = true
+        return
+    end
+    if destination and destination.crossingUntil then
+        local untilTime = destination.crossingUntil
+        destination.crossingUntil = nil
+        if GameData.Player.zone==destination.zone and GetGameTime()<=untilTime then return end
+    end
     if destination and destination.hall and GameData.Player.zone == destination.zone then return end
     if target and target.fixedHall and target.door then return end
     if destination and destination.nearest then clearNow() end
+end
+
+-- A tunnel loading screen is part of the walk to the flight master.
+-- LOADING_END may come before or just after the first position across it.
+local function crossed(t,zone)
+    if destination.nearest and t.step and t.step.dest==zone and not t.stepLoaded
+        and t.feet and t.feet<=60 and GetGameTime then
+        destination.crossingUntil=GetGameTime()+5
+    end
 end
 
 local function startTracking(zone, previous, position)
@@ -899,11 +948,13 @@ local function startTracking(zone, previous, position)
     WindowSetDimensions(window, 150, (t.flights or t.tunnel or t.exit) and 156 or 136)
     applyArrow()
     RegisterEventHandler(events.PLAYER_POSITION_UPDATED, "Waystone.Move")
-    if ((t.door and t.door.enterArea) or (t.flights and t.flights.portal)) and events.PLAYER_AREA_CHANGED then
+    if ((t.door and t.door.enterArea) or (t.flights and t.flights.portal)
+        or (t.step and t.step.kind=="street")) and events.PLAYER_AREA_CHANGED then
         t.areaWatch = true
         RegisterEventHandler(events.PLAYER_AREA_CHANGED, "Waystone.AreaChanged")
     end
-    if events.CAMPAIGN_CITY_UPDATED and (destination.cityService or (t.flights and citySite[zone])) then
+    if events.CAMPAIGN_CITY_UPDATED and (destination.cityService or (t.flights and citySite[zone])
+        or (t.step and not t.tunnel)) then
         t.cityWatch = true
         RegisterEventHandler(events.CAMPAIGN_CITY_UPDATED, "Waystone.CityChanged")
     end
@@ -950,8 +1001,9 @@ local function route(zone, previous, shortcut, request)
     local d = destination
     -- Seed the arrow from the same world position used to choose Nearest.
     local position = request and request.x and request or previous
-    local exit = hallCity[zone] == d.zone and hallRoutes[d.zone].exit
-    local fixedHall = zone == d.hall and not onDeck(zone, position and position.x, position and position.y)
+    local step = type(shortcut) == "table" and shortcut
+    local exit = step and step.entry or (hallCity[zone] == d.zone and hallRoutes[d.zone].exit)
+    local fixedHall = d.preset == "F" and zone == d.hall and not onDeck(zone, position and position.x, position and position.y)
     local direct = not fixedHall and not shortcut and GPS.Connected(d.zone, zone)
     local flights
     if not direct and not exit then flights = departures(zone) end
@@ -960,16 +1012,20 @@ local function route(zone, previous, shortcut, request)
     if plate ~= mode then
         plate = mode
         WindowSetDimensions(window .. "Backing", plate and 322 or 232, plate and 68 or 48)
-        WindowSetDimensions(window .. "Title", tunnel and 272 or 190, 22)
+        WindowSetDimensions(window .. "Title", plate and 272 or 190, 22)
         WindowSetShowing(window .. "Destination", plate ~= nil)
         if flights then LabelSetText(window .. "Title", towstring("Flight master")) end
-        if exit then LabelSetText(window .. "Title", towstring("Guild hall exit")) end
     end
     showDestination()
     if exit then
-        local origin = origins[zone]
-        target = {zone=zone, worldX=origin[1]+exit[1], worldY=origin[2]+exit[2], height=exit[3],
-            npc=wstring.lower(towstring(exit[4])), door=exit, exit=true}
+        LabelSetText(window .. "Title", towstring(step and step.kind~="exit" and exit[4] or "Guild hall exit"))
+        local isTunnel = step and step.kind=="tunnel"
+        local from = step and step.zone or zone
+        local origin = origins[from]
+        target = {zone=from, worldX=origin[1]+exit[1], worldY=origin[2]+exit[2], height=exit[3],
+            npc=wstring.lower(towstring(exit[4])), door=not isTunnel and exit, tunnel=isTunnel and exit,
+            objectName=exit.objectName and wstring.lower(towstring(exit.objectName)),
+            exit=true, step=step, shortcut=shortcut}
     elseif direct then
         local door = d.mapPoint and d.mapPoint.hall
         local object = tunnel or door
@@ -994,11 +1050,11 @@ local function route(zone, previous, shortcut, request)
 end
 
 -- Travel can switch legs without replacing the waypoint, pin or history.
-function actions.GuideFlight(useFlight)
+function actions.GuideShortcut(shortcut)
     local t = target
-    if not t or t.waiting or t.arrived or not GPS.Connected(t.playerZone, destination.zone) then return t end
+    if not t or t.waiting or t.arrived then return t end
     stopTracking(t)
-    route(t.playerZone, t, useFlight)
+    route(t.playerZone, t, shortcut)
     actions.RefreshActive()
     return target
 end
@@ -1008,7 +1064,14 @@ end
 function GPS.AreaChanged()
     local t, area = target, GameData.Player.area
     if not t or not t.areaWatch or GameData.Player.zone ~= t.playerZone then return end
-    if t.flights then
+    if t.step then
+        if t.step.kind=="street" or (t.door and inArea(t.zone,t.door.enterArea)) then
+            stopTracking(t)
+            route(t.playerZone,t)
+            actions.RefreshActive()
+        end
+        return
+    elseif t.flights then
         if t.x then
             t.positionZone = nil
             GPS.Move(t.x, t.y)
@@ -1027,7 +1090,7 @@ function GPS.CityChanged()
     if not t or not t.cityWatch then return end
     if destination.cityService and (destination.hall or destination.zone) == inactiveSite() then
         clearNow()
-    elseif t.flights and t.flights ~= departures(t.playerZone) then
+    elseif t.step or (t.flights and t.flights ~= departures(t.playerZone)) then
         -- An evacuation camp opened or closed. Keep the final destination.
         stopTracking(t)
         route(t.playerZone, t)
@@ -1040,6 +1103,7 @@ function GPS.ZoneChanged(zone)
     if not t then return end
     zone = zone or GameData.Player.zone
     if zone == t.playerZone then return end
+    crossed(t,zone)
     local point = destination.mapPoint
     if point then point.here = nil end
     if t.arrived or (destination.nearest and zone ~= destination.zone and not inRange("F", t.playerZone, zone))
@@ -1111,14 +1175,20 @@ function GPS.Move(x, y)
         if not t or t.waiting or t.arrived then return end
     end
     if t.x == x and t.y == y and t.positionZone == t.playerZone then return end
-    if t.fixedHall and onDeck(t.playerZone,x,y) then
+    if staleCityPosition(t.playerZone,x,y) then return end
+    -- An automatic crossing keeps the destination. A tunnel selected as the
+    -- destination itself still clears after use.
+    if (t.fixedHall and onDeck(t.playerZone,x,y))
+        or (t.step and t.x and t.step.dest==t.playerZone and (x-t.step.tx)^2+(y-t.step.ty)^2 <= 1200^2
+            and (t.step.kind=="portal" or t.tunnel)) then
+        crossed(t,t.playerZone)
         stopTracking(t)
         t.x,t.y = x,y
         route(t.playerZone,t)
         actions.RefreshActive()
         return
     end
-    if t.tunnel and t.feet and t.feet <= 60 and atTunnelExit(t, x, y) then
+    if t.tunnel and not t.step and t.feet and t.feet <= 60 and atTunnelExit(t, x, y) then
         clearNow()
         return
     end
@@ -1431,19 +1501,22 @@ end
 function actions.ServiceLocations(kind, firstOnly, fromZone)
     local locations = actions.Catalogue(kind)
     if not locations then return end
-    local blocked = (locations[162] or locations[161] or locations[110] or locations[104]) and inactiveSite()
+    local blocked = (locations[162] or locations[161] or locations[110] or locations[104]
+        or locations[178] or locations[198]) and inactiveSite()
     local dynamic = kind == "Y" or kind == "K" or kind == "C" or kind == "D"
     local flights = kind == "F"
-    if not fromZone and not dynamic and not flights and not locations[blocked] then return locations end
+    local hasGuildNPCs = flights or kind == "Q"
+    if not fromZone and not dynamic and not hasGuildNPCs and not locations[blocked] then return locations end
     local titles = kind == "Y" and liveTitles()
     if kind == "Y" and not titles then return end
-    -- Share unchanged lists. Filter guild access only on maps with hall flights.
+    -- Share unchanged lists. Only check guild access on maps with hall NPCs.
+    local guildZones = fromZone and not flights and routes.GuildZones and routes.GuildZones(fromZone,blocked)
     local active
     for zone, spawns in pairs(locations) do
         local available = spawns
-        if fromZone and zonePriority(kind, fromZone, zone) == distant then
+        if fromZone and fromZone~=garden and zonePriority(kind, fromZone, zone, guildZones) == distant then
             available = nil
-        elseif dynamic or zone == blocked or (flights and (hallCity[zone] or hallRoutes[zone])) then
+        elseif dynamic or zone == blocked or (hasGuildNPCs and (hallCity[zone] or hallRoutes[zone])) then
             available = filterSpawns(zone, spawns, blocked, titles, firstOnly)
         end
         if available then
@@ -1508,7 +1581,8 @@ local function playerPosition(zone, x, y)
         local pos = LibSurveyor and LibSurveyor.PlayerLocation
         if target and target.positionZone == zone and target.playerZone == zone and target.x then
             x, y = target.x, target.y
-        elseif pos and pos.zoneId == zone then
+        elseif pos and pos.zoneId == zone and pos.worldX and pos.worldY
+            and not staleCityPosition(zone,pos.worldX,pos.worldY) then
             x, y = pos.worldX, pos.worldY
         end
     end
@@ -1516,15 +1590,16 @@ local function playerPosition(zone, x, y)
 end
 
 -- Travel advice uses the same departure and landing as the arrow.
-function actions.TravelFlight(offers)
+function actions.TravelFlight(offers, halls)
     local zone = GameData.Player.zone
     local x, y = playerPosition(zone)
+    local paths = x and routes.From and routes.From(zone,x,y,halls)
     local flight = target and target.flight
     if not flight and x then
         local choices = departures(zone)
-        if choices then flight = nearest(choices, x, y, zone) end
+        if choices then flight = nearest(choices, x, y, zone, false, paths) end
     end
-    return flight, destination and landingZone(offers, GPS.Connected(zone, destination.zone)), x, y
+    return flight, destination and landingZone(offers, GPS.Connected(zone, destination.zone)), x, y, paths
 end
 
 -- A missing position can be retried on the next movement event.
@@ -1556,34 +1631,82 @@ function actions.SetNearestFlight(x, y, request)
     if not list then return false, "No friendly flight master in this region." end
     x, y = playerPosition(zone, x, y)
     if not x then return false end
-    local flight = nearest(list, x, y, zone)
+    local flight = nearest(list, x, y, zone, false, routes.From and routes.From(zone,x,y))
     request.nearest, request.playerZone, request.x, request.y = true, zone, x, y
     return actions.SetPreset("F", flight.zone, flight.spawn, request)
 end
 
+-- The Garden offers one flight per zone. Use the public arrival, not a
+-- nearer chapter or guild departure that the flight menu cannot select.
+local function gardenChoice(matches,x,y)
+    for _,entry in ipairs(matches) do
+        if entry.id==garden then return true,garden end
+    end
+    local list = departures(garden)
+    if not list then return false end
+    local flights = GPS.FlightMasters[tonumber(GameData.Player.realm)]
+    local offers = GetFlightMasterData and GetFlightMasterData()
+    local available
+    if offers and #offers>0 then
+        available = {}
+        for _,offer in ipairs(offers) do
+            if canFly(offer) then available[offer.zoneNum]=true end
+        end
+    end
+    x,y = playerPosition(garden,x,y)
+    local fm = list[1]
+    if not x then x,y=fm.worldX,fm.worldY end
+    local approach = math.sqrt((x-fm.worldX)^2+(y-fm.worldY)^2)/12 + 340
+    local paths = routes.From and routes.From(garden,x,y)
+    local best,cost,via
+    for _,entry in ipairs(matches) do
+        local id,s = entry.id,entry.spawn
+        local landing = hallCity[id] or id
+        local site = flights[landing] and flights[landing][1]
+        if site and not fortExit[id] and (id~=zandri or entry.kind=="M") then
+            local total,step = math.huge,nil
+            if id==landing and not site.hall and (not available or available[id]) then
+                total = approach + walk(site,s)/12
+            end
+            if paths and (hallCity[id] or hallRoutes[id]) then
+                local o=origins[id]
+                total,step=routes.Best(paths,id,o[1]+s[1],o[2]+s[2],total)
+            end
+            if total < (cost or math.huge) then best,cost,via=entry,total,step end
+        end
+    end
+    if best then return true,hallCity[best.id] or best.id,nil,best,via end
+    return false
+end
+
 -- Use the same filtered matches for the button, the route hint and the click.
 -- A preferred zone restricts the distance comparison to that map.
-function actions.NearestOptions(matches, zone)
+function actions.NearestOptions(matches, zone, x, y)
+    if zone==garden then return gardenChoice(matches,x,y) end
     local best, preferred = distant
+    local guildZones = routes.GuildZones and routes.GuildZones(zone)
     for _, entry in ipairs(matches) do
-        local rank = zonePriority(entry.kind, zone, entry.id)
+        local rank = zonePriority(entry.kind, zone, entry.id, guildZones)
         if rank == currentMap or rank == connected then
-            if not trainer[entry.kind] then return true end
+            if not trainer[entry.kind] then return true, nil, guildZones end
             if rank == currentMap then return true, zone end
             if rank < best then best, preferred = rank, nil end
         elseif rank < best and departures(zone) then
             best, preferred = rank, entry.id
         end
     end
-    return best < distant, preferred
+    return best < distant, preferred, guildZones
 end
 
 function actions.SetNearestPreset(matches, x, y, request)
     local zone = GameData.Player.zone
-    local available, preferred = actions.NearestOptions(matches, zone)
+    local available, preferred, guildZones, remote = actions.NearestOptions(matches, zone, x, y)
     if not available then return false, "No matching locations in this region." end
     x, y = playerPosition(zone, x, y)
     if not x then return false end
+    request = request or {source="Waystone"}
+    request.playerZone, request.x, request.y = zone, x, y
+    if remote then return actions.SetPreset(remote.kind,remote.id,remote.spawn,request) end
     local fromX, fromY = x, y
     if preferred and preferred ~= zone then
         -- Compare the walk from the destination flight master, never
@@ -1592,25 +1715,26 @@ function actions.SetNearestPreset(matches, x, y, request)
         if not arrivals then return false, "No friendly flight master at the destination." end
         fromX, fromY = arrivals[1].worldX, arrivals[1].worldY
     end
+    local paths
+    if routes.From and (not preferred or preferred==zone) then paths=routes.From(zone,x,y) end
     local best, distance
     for _, entry in ipairs(matches) do
-        if entry.id == preferred or (not preferred and inRange(entry.kind, zone, entry.id)) then
+        if entry.id == preferred or (not preferred and inRange(entry.kind, zone, entry.id, guildZones)) then
             local o, s = origins[entry.id], entry.spawn
             local dx, dy = o[1]+s[1]-fromX, o[2]+s[2]-fromY
-            local squared = dx*dx + dy*dy
-            if not distance or squared < distance then best, distance = entry, squared end
+            local cost = (preferred or GPS.Connected(zone,entry.id)) and math.sqrt(dx*dx+dy*dy)/12 or math.huge
+            if paths and entry.kind~="X" then cost=routes.Best(paths,entry.id,o[1]+s[1],o[2]+s[2],cost) end
+            if cost < (distance or math.huge) then best, distance = entry, cost end
         end
     end
     if not best then return false, "No matching locations in this region." end
-    request = request or {source="Waystone"}
-    request.playerZone, request.x, request.y = zone, x, y
     return actions.SetPreset(best.kind, best.id, best.spawn, request)
 end
 
 actions.serviceNames = {
     F="flight master", M="seller", C="career trainer", R="renown trainer", T="craft trainer",
     B="personal banker", V="guild vault", U="auctioneer", L="mailbox", A="craft supplier",
-    H="barber surgeon", J="talisman merchant", D="siege weapon merchant", K="upgrade merchant",
+    H="barber surgeon", Q="quartermaster", J="talisman merchant", D="siege weapon merchant", K="upgrade merchant",
     I="rally master", X="skaven tunnel", W="guild hall", E="weekly herald", Y="seasonal herald",
 }
 

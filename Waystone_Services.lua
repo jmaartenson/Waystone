@@ -10,6 +10,7 @@ Waystone.Categories = {
     {"R", "Renown trainers", "Trainers"},
     {"T", "Craft trainers", "Trainers"},
     {"A", "Craft supplies", "Merchants"},
+    {"Q", "Quartermasters", "Merchants"},
     {"J", "Talisman merchants", "Merchants"},
     {"D", "Siege weapon merchants", "Merchants"},
     {"K", "Upgrade merchants", "Merchants"},
@@ -1728,6 +1729,147 @@ Waystone.Services = {
                 {20629, 45269, 6237, "Mailbox", id=132},
                 {27546, 42000, 5184, "Mailbox", id=132},
                 {44410, 44897, 5376, "Mailbox", id=132},
+            },
+        },
+    },
+    ["Q"] = { -- Quartermasters
+        [1] = {
+            [1] = {
+                {39945, 42097, 4593, "Griffon Master-at-Arms", id=98894},
+            },
+            [2] = {
+                {15187, 34605, 5328, "Griffon Master-at-Arms", id=98894},
+            },
+            [3] = {
+                {45382, 8125, 9960, "Griffon Master-at-Arms", id=98894},
+            },
+            [5] = {
+                {37043, 10316, 10592, "Griffon Master-at-Arms", id=98894},
+            },
+            [6] = {
+                {56114, 17878, 8976, "Griffon Master-at-Arms", id=98894},
+            },
+            [7] = {
+                {22441, 43931, 5176, "Griffon Master-at-Arms", id=98894},
+            },
+            [8] = {
+                {33789, 24666, 7420, "Griffon Master-at-Arms", id=98894},
+            },
+            [9] = {
+                {26995, 6657, 11608, "Griffon Master-at-Arms", id=98894},
+            },
+            [62] = {
+                {32233, 35742, 10990, "War Room Supplier", id=1003068, hall=62},
+            },
+            [101] = {
+                {41585, 59961, 4136, "Griffon Master-at-Arms", id=98894},
+            },
+            [102] = {
+                {34357, 55512, 14176, "Griffon Master-at-Arms", id=98894},
+            },
+            [103] = {
+                {48152, 37572, 15144, "Griffon Master-at-Arms", id=98894},
+            },
+            [105] = {
+                {16623, 37192, 13640, "Griffon Master-at-Arms", id=98894},
+            },
+            [106] = {
+                {28869, 19948, 5104, "Griffon Master-at-Arms", id=98894},
+            },
+            [109] = {
+                {25521, 13184, 17128, "Griffon Master-at-Arms", id=98894},
+            },
+            [198] = {
+                {17041, 49312, 28012, "Lieutenant Berkel", id=1000881, hall=162},
+            },
+            [200] = {
+                {44640, 49483, 4875, "Griffon Master-at-Arms", id=98894},
+            },
+            [201] = {
+                {46875, 42184, 6472, "Griffon Master-at-Arms", id=98894},
+            },
+            [202] = {
+                {41193, 54590, 5000, "Griffon Master-at-Arms", id=98894},
+            },
+            [203] = {
+                {28637, 40259, 9928, "Griffon Master-at-Arms", id=98894},
+            },
+            [205] = {
+                {973, 24278, 4896, "Griffon Master-at-Arms", id=98894},
+            },
+            [209] = {
+                {35615, 26075, 6104, "Griffon Master-at-Arms", id=98894},
+            },
+        },
+        [2] = {
+            [1] = {
+                {24141, 24684, 6189, "Raven Host Master-at-Arms", id=98569},
+            },
+            [2] = {
+                {47013, 44810, 4169, "Raven Host Master-at-Arms", id=98569},
+            },
+            [3] = {
+                {16744, 63146, 9000, "Raven Host Master-at-Arms", id=98569},
+            },
+            [5] = {
+                {38575, 55335, 10840, "Raven Host Master-at-Arms", id=98569},
+            },
+            [7] = {
+                {41466, 43189, 5560, "Raven Host Master-at-Arms", id=98569},
+            },
+            [8] = {
+                {33779, 9620, 7030, "Raven Host Master-at-Arms", id=98569},
+            },
+            [9] = {
+                {36955, 52615, 9680, "Raven Host Master-at-Arms", id=98569},
+            },
+            [11] = {
+                {6273, 19626, 8456, "Raven Host Master-at-Arms", id=98569},
+            },
+            [61] = {
+                {29413, 25265, 10332, "Waaagh Qwartermasta", id=1004066, hall=61},
+            },
+            [103] = {
+                {22878, 31817, 14564, "Raven Host Master-at-Arms", id=98569},
+            },
+            [105] = {
+                {43639, 37119, 14896, "Raven Host Master-at-Arms", id=98569},
+            },
+            [106] = {
+                {41621, 4617, 4794, "Raven Host Master-at-Arms", id=98569},
+            },
+            [107] = {
+                {26516, 6179, 4960, "Raven Host Master-at-Arms", id=98569},
+            },
+            [108] = {
+                {20975, 6837, 11950, "Raven Host Master-at-Arms", id=98569},
+            },
+            [109] = {
+                {39914, 32449, 16424, "Raven Host Master-at-Arms", id=98569},
+            },
+            [161] = {
+                {21878, 35045, 16214, "Blomp", id=5250989},
+            },
+            [178] = {
+                {28744, 26545, 20386, "Elisia Bloodraven", id=2128, hall=161},
+            },
+            [200] = {
+                {25917, 57493, 4700, "Raven Host Master-at-Arms", id=98569},
+            },
+            [201] = {
+                {23520, 51548, 7224, "Raven Host Master-at-Arms", id=98569},
+            },
+            [202] = {
+                {17143, 52878, 3896, "Raven Host Master-at-Arms", id=98569},
+            },
+            [203] = {
+                {27936, 24377, 6312, "Raven Host Master-at-Arms", id=98569},
+            },
+            [205] = {
+                {52283, 45203, 9992, "Raven Host Master-at-Arms", id=98569},
+            },
+            [209] = {
+                {27181, 42060, 5184, "Raven Host Master-at-Arms", id=98569},
             },
         },
     },

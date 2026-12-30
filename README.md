@@ -22,7 +22,7 @@ The cog beside the close button opens **Settings**. Turn on **Show map trail** f
 
 From a fortress, **Flights > Nearest** points to a friendly flight master in the adjoining Tier 4 zone. If your side has an active evacuation camp in the fortress, the camp takes priority.
 
-In a capital, Waystone also checks flight masters you can reach through your guild hall. If that route is shorter, follow the arrow through the entrance and, in Karaz-a-Karak or Karak Eight Peaks, the flight portal inside.
+Waystone can guide you through your guild hall, between your realm's capitals and through Skaven tunnels. The arrow and trail lead you to each entrance and pick up the route on the other side. The map pin and any link you share still point to your destination.
 
 **Travel** compares the trip to your waypoint with available flights, your Book of Binding, guild hall scrolls and War Report destinations. It shows cooldowns, scroll counts and the nearest friendly flight master. If a ready shortcut looks faster, a hint appears under the arrow. You choose whether to use it.
 
@@ -30,7 +30,11 @@ The suggestion is an estimate. Terrain, loading times and exact landing spots ca
 
 Turn on **Click through arrow** in Settings if the arrow gets in the way while targeting or moving the camera. This disables clicks and dragging on the arrow and its nameplate.
 
-Use **Gear** to look up who sells the equipment you're after. In **Find services**, browse by group or search across all groups for trainers, bankers, mailboxes and guild halls. Pick a location or use **Nearest** to find the closest match in your region.
+Use **Gear** to look up who sells the equipment you're after. In **Find services**, browse by group or search across all groups for trainers, bankers, mailboxes and guild halls. Pick a location or use **Nearest** to compare routes to matching destinations, including the walk after a portal or tunnel.
+
+For a regular quartermaster, open **Find services > Merchants > Quartermasters**. Use **Gear** to find a seller for a particular set or weapon.
+
+In the Garden of Qu'aph, **Nearest** looks for a local match first. Otherwise, Waystone compares the walk after each flight with the free portals to your two capitals. Follow the arrow to the flight master or portal, then on to your destination.
 
 In **Gear**, tick **My CR/RR** to show only pieces within your career rank and renown rank. Waystone remembers the setting for each character. Check career and ward restrictions at the merchant.
 
@@ -42,7 +46,7 @@ Land of the Dead vendors appear while you're in the Necropolis of Zandri. From e
 
 To set your bind point, choose **Find services > Rally masters**. Search by NPC, warcamp, chapter or zone, then follow the arrow and talk to the Rally Master.
 
-Under **Find services > Skaven tunnels**, pick a tunnel or warcamp cave, or use **Nearest** to find one in your current zone. Each entry shows where it leads. For one-way trips, only your side's entrance appears. Waystone clears the waypoint when you come out the other side.
+Under **Find services > Skaven tunnels**, pick a tunnel or warcamp cave, or use **Nearest** to find one in your current zone. Each entry shows where it leads. For one-way trips, only your side's entrance appears. When you select the tunnel itself, Waystone clears the waypoint after you use it.
 
 Right-click the arrow or compass and choose **Share waypoint** to link your current destination in chat. **Shift-click** a destination in Flights, Gear, Find services or History to share it without changing your waypoint. Anyone can read the location, and players with Waystone can click the link to follow it.
 

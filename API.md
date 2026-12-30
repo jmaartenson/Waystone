@@ -61,7 +61,7 @@ end
 |---|---|
 | Town services | `personal banker`, `guild vault`, `guild hall`, `mailbox`, `auctioneer`, `barber surgeon` |
 | Trainers | `career trainer`, `renown trainer`, `craft trainer` |
-| Merchants | `craft supplier`, `talisman merchant`, `siege weapon merchant`, `upgrade merchant` |
+| Merchants | `craft supplier`, `quartermaster`, `talisman merchant`, `siege weapon merchant`, `upgrade merchant` |
 | Travel and events | `rally master`, `skaven tunnel`, `weekly herald`, `seasonal herald` |
 
 `Waystone.SetNearestFlight(options)` marks the nearest friendly flight master.

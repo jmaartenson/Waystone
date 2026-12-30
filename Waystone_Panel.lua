@@ -62,7 +62,7 @@ local function setMode(isNpc)
     if npc then
         hint("Height is optional.")
     elseif not GPS.Connected(zone, destinationZone) then
-        hint("Waystone will look for a friendly flight master.")
+        hint("Waystone will look for a route to this zone.")
     else
         hint("You can paste both coordinates into X.")
     end
@@ -160,9 +160,10 @@ function actions.RefreshActive()
     if pending and point then LabelSetText(confirm .. "CurrentName", point.label or point.name or towstring("Map location")) end
     if not zone then return end
     local tracking = towstring("ACTIVE WAYPOINT")
-    if point and point.flightMaster then
-        tracking = towstring("To ") .. GPS.ZoneName(point.zone) .. towstring(" via ") .. (point.flightMaster.via or point.flightMaster.name)
-    elseif point and point.waiting then
+    local via = actions.ShortcutName() or (point and point.flightMaster and (point.flightMaster.via or point.flightMaster.name))
+    if point and via then
+        tracking = towstring("To ") .. GPS.ZoneName(point.zone) .. towstring(" via ") .. via
+    elseif point and point.waiting and point.zone ~= zone then
         tracking = towstring("Waiting for ") .. GPS.ZoneName(point.zone)
     elseif point then
         tracking = GPS.ZoneName(point.zone)
@@ -381,8 +382,8 @@ function Panel.FilterZones()
     if pickerKind == "History" then
         ButtonSetDisabledFlag(zones .. "ClearHistory", #list == 0)
     elseif pickerKind and pickerKind ~= "F" then
-        local preferred
-        nearby, preferred = actions.NearestOptions(matches, zone)
+        local preferred, _, remote, step
+        nearby, preferred, _, remote, step = actions.NearestOptions(matches, zone)
         ButtonSetDisabledFlag(zones .. "Nearest", not nearby)
         if detailed then
             local help = "Search by name, event or zone."
@@ -390,7 +391,9 @@ function Panel.FilterZones()
             elseif pickerKind == "I" then help = "Search by name, zone, chapter or camp."
             elseif pickerKind == "M" then help = "Set, slot, ward, weapon or currency"
             elseif pickerKind ~= "Y" and pickerKind ~= "E" then help = "Search by name, location or zone." end
-            if pickerKind == "X" then
+            if remote then
+                help = step and step.instruction or "Fly to " .. tostring(GPS.ZoneName(preferred)) .. "."
+            elseif pickerKind == "X" then
                 help = nearby and "Nearest finds an entrance in this zone." or "Choose an entrance in another zone."
                 if #matches == 0 then help = "Search by tunnel, zone or direction." end
             elseif preferred and preferred ~= zone then
@@ -1210,7 +1213,7 @@ local helpText = {
     FormCoordinates="Enter 37 63 or 37000 63000 for the same spot.",
     FormNpc="Enter the NPC's exact name to mark it on hover.",
     FormHeightLabel="Enter a height to see the jewel and flames before you hover.",
-    FormTracking="Your final destination stays here on the way to a flight master.",
+    FormTracking="Your final destination stays here throughout the trip.",
     FormShare="Put a waypoint link in your chat box.",
     FormHere="Put a link to your current location in chat.",
     OptionsSize="Use minus or plus to preview the arrow size.",
@@ -1254,7 +1257,7 @@ function Panel.Help()
         if awaitingPosition then text = "Stop waiting for your position and return to the search."
         elseif pickerKind == "F" then text = "Track the nearest flight master until the next loading screen."
         elseif pickerKind == "X" then text = "Find the closest matching tunnel entrance in this zone."
-        else text = "Find the closest match in this region." end
+        else text = "Compare routes to matching destinations, including portals and tunnels." end
     elseif matches and (key:find("^ZonesMerchant%d") or key:find("^ZonesRow%d")) then
         local entry = matches[(page-1)*pageSize + tonumber(key:match("(%d+)$"))]
         local s = entry and entry.spawn

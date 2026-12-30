@@ -1,5 +1,9 @@
 # Waystone changelog
 
+## 0.8.2 - 2026-12-30
+
+- Added Quartermasters and improved route suggestions for guild portals, Skaven tunnels and the Garden of Qu'aph.
+
 ## 0.8.1 - 2026-12-29
 
 - Added confirmation settings, automatic waypoint updates for addons and nearby service lookups.

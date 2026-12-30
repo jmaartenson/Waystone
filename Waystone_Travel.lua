@@ -186,7 +186,7 @@ local function remaining(zone, site, direct)
     return distance(o[1]+site[1], o[2]+site[2], goal.worldX, goal.worldY)
 end
 
-local function recommendation(side, flight, landing, x, y, bind, war, halls, now, blocked)
+local function recommendation(side, flight, landing, x, y, paths, bind, war, halls, now, blocked)
     if not goal then return "Set a waypoint for a suggestion" end
     local player = GameData.Player
     local direct = GPS.Connected(player.zone, goal.zone)
@@ -198,7 +198,7 @@ local function recommendation(side, flight, landing, x, y, bind, war, halls, now
     if blocked then
         return direct and route or "Travel unavailable right now"
     end
-    if tracking.exit then return "Leave the guild hall" end
+    if tracking.exit and not tracking.shortcut then return "Leave the guild hall" end
     if tracking.fixedHall then
         if not flight or not flight.door then return "Move to locate the entrance" end
         if flight == tracking.flights.portal then return "Use the flight portal" end
@@ -211,20 +211,27 @@ local function recommendation(side, flight, landing, x, y, bind, war, halls, now
     if flight and landing and landing ~= player.zone and landing ~= flight.zone and x
         and (not direct or (offers and goal.zone ~= player.zone and goal.preset ~= "F")) then
         local arrivals = GPS.FlightMasters[side][landing]
-        local site = camps[landing] or (arrivals and arrivals[1])
+        local site = (player.zone~=413 and camps[landing]) or (arrivals and arrivals[1])
         local ride = remaining(landing,site,direct)
         if ride then
             local cost = distance(x,y,flight.worldX,flight.worldY) + (flight.extra or 0)/12 + ride + 340
             -- Allow some leeway before diverting a rider. Once committed,
             -- keep the flight until riding the rest is actually cheaper.
-            if cost + (tracking.shortcut and 0 or 160) < best then
+            if cost + (tracking.shortcut == "flight" and 0 or 160) < best then
                 best = cost
                 route = towstring(offers and "Fly to " or "Check flights to ") .. GPS.ZoneName(landing)
-                guide = direct
+                if direct then guide = "flight" end
             end
         end
     end
-    if direct and guide ~= (tracking.shortcut == true) then tracking = actions.GuideFlight(guide) end
+    if paths and goal.preset~="X" then
+        local cost,step = actions.Routes.Best(paths,goal.zone,goal.worldX,goal.worldY,best)
+        if step then
+            best,guide = cost,step
+            route = step.instruction
+        end
+    end
+    if guide ~= (tracking.shortcut or false) then tracking = actions.GuideShortcut(guide) end
     local function consider(zone, site, overhead, option, name)
         local ride = remaining(zone, site, direct)
         if ride and ride+overhead < best then
@@ -240,8 +247,12 @@ local function recommendation(side, flight, landing, x, y, bind, war, halls, now
     end
     for i, scroll in ipairs(scrolls[side] or {}) do
         local id, zone = scroll[1], scroll[2]
-        if halls[zone] and itemStatus(id,now) == "Ready" then
-            consider(zone,halls[zone][1],320,i == 1 and "Guild" or "Second")
+        local localRoom = zone==player.zone and paths and (paths.stage=="room" or paths.stage=="deck")
+        if not localRoom and halls[zone] and itemStatus(id,now) == "Ready" then
+            -- A scroll lands inside the hall. Allow for leaving it, and
+            -- prefer the free connection when the difference is small.
+            local overhead = tracking.step and not tracking.tunnel and 480 or 320
+            consider(zone,halls[zone][1],overhead,i == 1 and "Guild" or "Second")
         end
     end
     if kind == "Book" then
@@ -281,11 +292,11 @@ local function refresh(now)
     if war == "Ready" and lastWar ~= war then requestReport(now,60) end
     lastWar = war
     local book = itemStatus(bookId,now)
-    local flight, landing, x, y = actions.TravelFlight(offers)
     local halls = actions.ServiceLocations("W") or {}
+    local flight, landing, x, y, paths = actions.TravelFlight(offers,halls)
     local bind = bookLocation()
     if (bind.zone == 161 or bind.zone == 162) and not halls[bind.zone] then book = "City closed" end
-    local route, shortcut, kind, reportPlace = recommendation(side,flight,landing,x,y,
+    local route, shortcut, kind, reportPlace = recommendation(side,flight,landing,x,y,paths,
         book == "Ready" and bind,war,halls,now,blocked)
     if tracking and not tracking.waiting then showHint(shortcut,kind) else showHint(nil) end
     if not opened then return end

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <ModuleFile xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
-    <UiMod name="Waystone" version="0.8.1" date="2026-12-29">
+    <UiMod name="Waystone" version="0.8.2" date="2026-12-30">
         <Author name="Wholdar" />
         <Description text="Type /way to point an arrow at a map location or NPC." />
         <VersionSettings gameVersion="1.4.8" windowsVersion="0.1" savedVariablesVersion="1.0" />
@@ -23,6 +23,7 @@
             <File name="Waystone_Flights.lua" />
             <File name="Waystone_Merchants.lua" />
             <File name="Waystone_Services.lua" />
+            <File name="Waystone_Routes.lua" />
             <File name="Waystone_Links.lua" />
             <File name="Waystone_Travel.lua" />
             <File name="Waystone_Panel.lua" />
