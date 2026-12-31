@@ -629,11 +629,50 @@
                                 </Window>
                             </Windows>
                         </ScrollWindow>
-                        <Label name="$parentEmpty" inherits="WaystoneCaption" font="font_clear_small" show="false">
-                            <Size><AbsPoint x="230" y="30" /></Size>
-                            <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="192" y="44" /></Anchor></Anchors>
-                            <Color r="201" g="189" b="166" />
-                        </Label>
+                        <Window name="$parentResults" handleinput="true" popable="false" show="false">
+                            <Size><AbsPoint x="404" y="350" /></Size>
+                            <Anchors><Anchor point="top" relativePoint="top" /></Anchors>
+                            <EventHandlers>
+                                <EventHandler event="OnMouseWheel" function="Waystone.Panel.ZoneWheel" />
+                            </EventHandlers>
+                            <Windows>
+                                <Button name="$parentPrev" inherits="WaystoneAction" font="font_clear_small">
+                                    <Size><AbsPoint x="110" y="34" /></Size>
+                                    <Anchors><Anchor point="topleft" relativePoint="topleft" /></Anchors>
+                                    <EventHandlers><EventHandler event="OnLButtonUp" function="Waystone.Panel.PrevPage" /></EventHandlers>
+                                </Button>
+                                <Label name="$parentPage" inherits="WaystoneDirectoryHeading" textalign="center">
+                                    <Anchors><Anchor point="top" relativePoint="top"><AbsPoint x="0" y="3" /></Anchor></Anchors>
+                                </Label>
+                                <Button name="$parentNext" inherits="WaystoneAction" font="font_clear_small">
+                                    <Size><AbsPoint x="110" y="34" /></Size>
+                                    <Anchors><Anchor point="topright" relativePoint="topright" /></Anchors>
+                                    <EventHandlers><EventHandler event="OnLButtonUp" function="Waystone.Panel.NextPage" /></EventHandlers>
+                                </Button>
+                                <Button name="$parentRow1" inherits="WaystoneHistoryRow" show="false">
+                                    <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="44" /></Anchor></Anchors>
+                                </Button>
+                                <Button name="$parentRow2" inherits="WaystoneHistoryRow" show="false">
+                                    <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="96" /></Anchor></Anchors>
+                                </Button>
+                                <Button name="$parentRow3" inherits="WaystoneHistoryRow" show="false">
+                                    <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="148" /></Anchor></Anchors>
+                                </Button>
+                                <Button name="$parentRow4" inherits="WaystoneHistoryRow" show="false">
+                                    <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="200" /></Anchor></Anchors>
+                                </Button>
+                                <Button name="$parentRow5" inherits="WaystoneHistoryRow" show="false">
+                                    <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="252" /></Anchor></Anchors>
+                                </Button>
+                                <Button name="$parentRow6" inherits="WaystoneHistoryRow" show="false">
+                                    <Anchors><Anchor point="topleft" relativePoint="topleft"><AbsPoint x="0" y="304" /></Anchor></Anchors>
+                                </Button>
+                                <Label name="$parentEmpty" inherits="WaystoneCaption" textalign="center" show="false">
+                                    <Size><AbsPoint x="404" y="30" /></Size>
+                                    <Anchors><Anchor point="center" relativePoint="center" /></Anchors>
+                                </Label>
+                            </Windows>
+                        </Window>
                         <Label name="$parentCaption" inherits="WaystoneCaption" font="font_clear_small">
                             <Size><AbsPoint x="80" y="34" /></Size>
                             <Anchors><Anchor point="bottomleft" relativePoint="bottomleft"><AbsPoint x="10" y="-3" /></Anchor></Anchors>

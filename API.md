@@ -61,8 +61,10 @@ end
 |---|---|
 | Town services | `personal banker`, `guild vault`, `guild hall`, `guild registrar`, `mailbox`, `auctioneer`, `barber surgeon` |
 | Trainers | `career trainer`, `renown trainer`, `craft trainer` |
-| Merchants | `craft supplier`, `quartermaster`, `talisman merchant`, `siege weapon merchant`, `upgrade merchant` |
+| Merchants | `craft supplier`, `mount vendor`, `quartermaster`, `talisman merchant`, `siege weapon merchant`, `upgrade merchant` |
 | Travel and events | `rally master`, `skaven tunnel`, `weekly herald`, `seasonal herald` |
+
+`mount vendor` finds a merchant who sells mounts for gold. It selects rank 16 mounts at career ranks 16-37 and rank 38 mounts from career rank 38. Below rank 16 the call returns `false` and a reason.
 
 `Waystone.SetNearestFlight(options)` marks the nearest friendly flight master. If your addon knows where the player needs to fly, pass the numeric destination zone ID in `options.flightZone`. Omit it when the destination is unknown.
 

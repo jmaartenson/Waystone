@@ -32,9 +32,13 @@ The suggestion is an estimate. Terrain, loading times and exact landing spots ca
 
 Turn on **Click through arrow** in Settings if the arrow gets in the way while targeting or moving the camera. This disables clicks and dragging on the arrow and its nameplate.
 
-Use **Gear** to look up who sells the equipment you're after. In **Find services**, browse by group or search across all groups for trainers, bankers, mailboxes and guild halls. Pick a location or use **Nearest**. If there's no nearby match, Waystone compares the walk from each flight's landing point. Follow the arrow to the flight master, then to the NPC after landing.
+In **Find services**, browse by group or type part of a service or NPC name in **Search all**. This includes gear merchants and flight masters. Click a service to browse its locations or an NPC to mark them directly.
+
+Use **Gear** to look up who sells the equipment you're after. In a service or gear list, pick a location or use **Nearest**. If there's no nearby match, Waystone compares the walk from each flight's landing point. Follow the arrow to the flight master, then to the NPC after landing.
 
 For a regular quartermaster, open **Find services > Merchants > Quartermasters**. Use **Gear** to find a seller for a particular set or weapon.
+
+**Mount vendors** lists merchants and quartermasters who sell rank 16 or 38 mounts for gold. **Nearest** uses the highest mount rank you can ride. Search for a rank or price, such as `16` or `8g`, to choose a different one.
 
 In the Garden of Qu'aph, **Nearest** looks for a local match first. Otherwise, Waystone compares the walk after each flight with the free portals to your two capitals. Follow the arrow to the flight master or portal, then on to your destination.
 

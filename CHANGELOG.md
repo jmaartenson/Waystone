@@ -1,5 +1,9 @@
 # Waystone changelog
 
+## 0.8.6 - 2026-12-31
+
+- Added Mount vendors and NPC name search to Find services.
+
 ## 0.8.5 - 2026-12-31
 
 - Added flight destinations below the arrow and Guild registrars under Town services.

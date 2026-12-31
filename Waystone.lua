@@ -1523,7 +1523,7 @@ function actions.ServiceLocations(kind, firstOnly, fromZone)
         or locations[178] or locations[198]) and inactiveSite()
     local dynamic = kind == "Y" or kind == "K" or kind == "C" or kind == "D"
     local flights = kind == "F"
-    local hasGuildNPCs = flights or kind == "Q"
+    local hasGuildNPCs = flights or kind == "Q" or kind == "Z"
     if not fromZone and not dynamic and not hasGuildNPCs and not locations[blocked] then return locations end
     local titles = kind == "Y" and liveTitles()
     if kind == "Y" and not titles then return end
@@ -1774,8 +1774,14 @@ actions.serviceNames = {
     F="flight master", M="seller", C="career trainer", R="renown trainer", T="craft trainer",
     B="personal banker", V="guild vault", O="guild registrar", U="auctioneer", L="mailbox", A="craft supplier",
     H="barber surgeon", Q="quartermaster", J="talisman merchant", D="siege weapon merchant", K="upgrade merchant",
-    I="rally master", X="skaven tunnel", W="guild hall", E="weekly herald", Y="seasonal herald",
+    Z="mount vendor", I="rally master", X="skaven tunnel", W="guild hall", E="weekly herald", Y="seasonal herald",
 }
+
+function actions.MountRank()
+    local level = GameData.Player.level or 0
+    if level >= 38 then return 38 end
+    if level >= 16 then return 16 end
+end
 
 local function resolveNearest(request, x, y)
     if request.kind == "F" then return actions.SetNearestFlight(x, y, request) end
@@ -1783,14 +1789,19 @@ local function resolveNearest(request, x, y)
     if reason then return false, reason end
     -- Use the picker's routing rules without building display or search text.
     local kind, matches, here = request.kind, {}, GameData.Player.zone
-    local locations = actions.ServiceLocations(kind, false, here)
+    local rank = kind == "Z" and actions.MountRank()
+    if kind == "Z" and not rank then return false, "These mounts require career rank 16 or higher." end
+    -- A local rank 16 seller must not rule out a flight for a rank 38 mount.
+    local locations = actions.ServiceLocations(kind, false, not rank and here)
     -- Avoid looking up distant keeps and events when a nearby service exists.
     if not locations and here~=garden and kind~="X" and departures(here) then
         locations = actions.ServiceLocations(kind)
     end
     for zone, spawns in pairs(locations or {}) do
         for _, spawn in ipairs(spawns) do
-            if not spawn.hidden then matches[#matches+1] = {id=zone, kind=kind, spawn=spawn} end
+            if not spawn.hidden and (not rank or spawn.mountRank == rank) then
+                matches[#matches+1] = {id=zone, kind=kind, spawn=spawn}
+            end
         end
     end
     return actions.SetNearestPreset(matches, x, y, request)

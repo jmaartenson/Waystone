@@ -10,6 +10,7 @@ local form, options = root .. "Form", root .. "Options"
 local confirmations = root .. "Confirmations"
 local zones = root .. "Zones"
 local directory = root .. "Directory"
+local results = directory .. "Results"
 local zone, destinationZone, npc, shareZone
 local confirm = "WaystoneConfirm"
 local pending, proposal
@@ -182,7 +183,7 @@ local pageSize = 7
 local list, matches, page
 local awaitingPosition, lastQuery
 local pickerKind, detailed, nearby, merchantFilter
-local groups, directoryItems, directorySlots, selectedGroup
+local groups, directoryItems, directorySlots, selectedGroup, directoryNPCs
 
 local slotNames = {
     HELM="Helm", SHOULDER="Shoulders", BODY="Chest", GLOVES="Gloves", BELT="Belt",
@@ -307,15 +308,20 @@ end
 local function showPage(number)
     local pages = math.max(1, math.ceil(#matches/pageSize))
     page = math.max(1, math.min(pages, number))
+    local parent = directoryItems and results or zones
+    local template = pickerKind == "History" and "History" or detailed and "Merchant" or "Row"
+    local prefix = parent .. (directoryItems and "Row" or template)
     for i = 1, pageSize do
-        local row = zones .. (pickerKind == "History" and "History" or detailed and "Merchant" or "Row") .. i
+        local row = prefix .. i
         local entry = matches[(page-1)*pageSize + i]
         WindowSetShowing(row, entry ~= nil)
-        if entry and entry.saved then
-            LabelSetText(row .. "Name", entry.name)
-            LabelSetText(row .. "Group", entry.group)
-            LabelSetText(row .. "Source", entry.source)
-            LabelSetText(row .. "Loc", entry.coords)
+        if entry and (directoryItems or entry.saved) then
+            local s = entry.spawn
+            LabelSetText(row .. "Name", entry.name or entry.label)
+            LabelSetText(row .. "Group", towstring(entry.group))
+            LabelSetText(row .. "Source", entry.source or towstring("Browse service"))
+            LabelSetText(row .. "Loc", s and formatCoordinates(GPS.MapCoordinates(entry.id, s[1], s[2]))
+                or entry.coords or towstring(""))
         elseif entry then
             WindowSetShowing(row .. "Name", entry.spawn ~= nil)
             WindowSetShowing(row .. "Loc", entry.spawn ~= nil)
@@ -337,18 +343,42 @@ local function showPage(number)
             ButtonSetPressedFlag(row, not entry.spawn and entry.id == destinationZone)
         end
     end
-    WindowSetShowing(zones .. "Empty", #matches == 0)
-    ButtonSetDisabledFlag(zones .. "Prev", page == 1)
-    ButtonSetDisabledFlag(zones .. "Next", page == pages)
+    WindowSetShowing(parent .. "Empty", #matches == 0)
+    ButtonSetDisabledFlag(parent .. "Prev", page == 1)
+    ButtonSetDisabledFlag(parent .. "Next", page == pages)
     local count = #matches == 1 and "1 result" or #matches .. " results"
-    LabelSetText(zones .. "Page", towstring(pages > 1 and ("Page " .. page .. " of " .. pages) or count))
-    WindowSetShowing(zones .. "Prev", pages > 1)
-    WindowSetShowing(zones .. "Next", pages > 1)
+    LabelSetText(parent .. "Page", towstring(pages > 1 and ("Page " .. page .. " of " .. pages) or count))
+    WindowSetShowing(parent .. "Prev", pages > 1)
+    WindowSetShowing(parent .. "Next", pages > 1)
 end
 
 local function searchQuery(input)
     local _, _, query = wstring.find(input, towstring("^%s*(%S.-)%s*$"))
     if query then return towstring(wstring.lower(query)) end
+end
+
+-- A name or zone narrows the current rank. An explicit rank or price overrides it.
+local function mountResults(query)
+    local rank, price = actions.MountRank(), nil
+    if query then
+        local text = tostring(query)
+        local number = tonumber(text:match("^rank%s+(%d+)$") or text)
+        if number == 16 or number == 38 then
+            rank, query = number, nil
+        else
+            price = number or tonumber(text:match("^(%d+)%s*g$") or text:match("^(%d+)%s*gold$") or "")
+            if price then rank, query = nil, nil end
+        end
+    end
+    local result = {}
+    for _, entry in ipairs(list) do
+        local s = entry.spawn
+        if (not rank or s.mountRank == rank) and (not price or s.gold == price)
+            and (not query or wstring.find(entry.key, query, 1, true)) then
+            result[#result+1] = entry
+        end
+    end
+    return result, rank, not rank and not price
 end
 
 function Panel.FilterZones()
@@ -359,8 +389,11 @@ function Panel.FilterZones()
     lastQuery = input
     WindowSetShowing(zones .. "Clear", input ~= towstring(""))
     local query = searchQuery(input)
+    local mountRank, browsing
     matches, merchantFilter = list, nil
-    if query then
+    if pickerKind == "Z" then
+        matches, mountRank, browsing = mountResults(query)
+    elseif query then
         if pickerKind == "M" then merchantFilter = merchantTerms(query) end
         -- Chapter 1 should not also find chapters 10 through 19.
         if pickerKind == "I" and wstring.find(query, towstring("chapter %d+$")) then
@@ -384,15 +417,22 @@ function Panel.FilterZones()
         ButtonSetDisabledFlag(zones .. "ClearHistory", #list == 0)
     elseif pickerKind and pickerKind ~= "F" then
         local preferred, _, remote, step
-        nearby, preferred, _, remote, step = actions.NearestOptions(matches, zone)
+        if browsing then
+            nearby = false
+        else
+            nearby, preferred, _, remote, step = actions.NearestOptions(matches, zone)
+        end
         ButtonSetDisabledFlag(zones .. "Nearest", not nearby)
         if detailed then
             local help = "Search by name, event or zone."
             if pickerKind == "T" then help = "Search by name, profession or zone."
+            elseif pickerKind == "Z" then help = "Search 16, 38 or a price like 8g."
             elseif pickerKind == "I" then help = "Search by name, zone, chapter or camp."
             elseif pickerKind == "M" then help = "Set, slot, ward, weapon or currency"
             elseif pickerKind ~= "Y" and pickerKind ~= "E" then help = "Search by name, location or zone." end
-            if remote then
+            if browsing then
+                help = "Mounts start at rank 16. Search 16 or 38."
+            elseif remote then
                 help = step and step.instruction or "Fly to " .. tostring(GPS.ZoneName(preferred)) .. "."
             elseif pickerKind == "X" then
                 help = nearby and "Nearest finds an entrance in this zone." or "Choose an entrance in another zone."
@@ -404,6 +444,7 @@ function Panel.FilterZones()
             elseif not nearby and #matches > 0 then
                 help = GPS.Connected(zone, matches[1].id) and "Choose a location outside your zone." or "No flight to a matching location."
             end
+            if mountRank then help = "Rank " .. mountRank .. " mounts. " .. help end
             LabelSetText(zones .. "MerchantHint", towstring(help))
         end
     end
@@ -423,11 +464,11 @@ function Panel.ClearSearch()
 end
 
 function Panel.PrevPage()
-    if list then showPage(page-1) end
+    if matches then showPage(page-1) end
 end
 
 function Panel.NextPage()
-    if list then showPage(page+1) end
+    if matches then showPage(page+1) end
 end
 
 function Panel.ZoneWheel(_, _, delta)
@@ -441,7 +482,9 @@ local function watchRanks(enabled)
     local listen = enabled and RegisterEventHandler or UnregisterEventHandler
     local events = SystemData.Events
     if events.PLAYER_CAREER_RANK_UPDATED then listen(events.PLAYER_CAREER_RANK_UPDATED, "Waystone.Panel.RefreshRanks") end
-    if events.PLAYER_RENOWN_RANK_UPDATED then listen(events.PLAYER_RENOWN_RANK_UPDATED, "Waystone.Panel.RefreshRanks") end
+    if pickerKind == "M" and events.PLAYER_RENOWN_RANK_UPDATED then
+        listen(events.PLAYER_RENOWN_RANK_UPDATED, "Waystone.Panel.RefreshRanks")
+    end
 end
 
 local function leaveTab()
@@ -450,7 +493,7 @@ local function leaveTab()
     Panel.CancelLocationShare()
     Panel.HideTip()
     actions.StopPickerWait()
-    groups, directoryItems, directorySlots = nil, nil, nil
+    groups, directoryItems, directorySlots, directoryNPCs = nil, nil, nil, nil
     list, matches, lastQuery = nil, nil, nil
     pickerKind, merchantFilter, nearby = nil, nil, nil
 end
@@ -478,7 +521,7 @@ end
 
 local function openPicker(entries, kind)
     list, pickerKind = entries, kind
-    detailed = kind == "M" or kind == "T" or kind == "E" or kind == "Y"
+    detailed = kind == "M" or kind == "Z" or kind == "T" or kind == "E" or kind == "Y"
         or kind == "C" or kind == "R" or kind == "D" or kind == "K" or kind == "X" or kind == "I"
     local history = kind == "History"
     pageSize = history and 5 or detailed and 3 or 7
@@ -490,6 +533,8 @@ local function openPicker(entries, kind)
     if kind == "M" then
         ButtonSetPressedFlag(zones .. "MyRanksCheck", GPS.settings.myRanks)
         watchRanks(GPS.settings.myRanks)
+    elseif kind == "Z" then
+        watchRanks(true)
     end
     WindowSetShowing(zones .. "MerchantHint", detailed)
     if detailed then
@@ -568,7 +613,11 @@ local function npcEntries(byZone, kind)
             local stock, ward, slots
             local key = name .. towstring(" ") .. area.name
             if area.id == 191 then key = key .. towstring(" Land of the Dead LotD") end
-            if s.role then
+            if s.mountRank then
+                stock = towstring("Rank " .. s.mountRank .. " mounts")
+                ward, slots = towstring(s.gold .. " gold"), towstring(s.title)
+                key = key .. towstring(" ") .. slots
+            elseif s.role then
                 stock, ward, slots = towstring(s.role), towstring(""), towstring(s.title)
                 key = key .. towstring(" ") .. stock .. towstring(" ") .. slots
             elseif kind == "M" then
@@ -600,8 +649,11 @@ local function openNPCs(title, byZone, kind)
 end
 
 function Panel.RefreshRanks()
-    if pickerKind ~= "M" then return end
-    list = npcEntries(actions.ServiceLocations("M"), "M")
+    if pickerKind == "M" then
+        list = npcEntries(actions.ServiceLocations("M"), "M")
+    elseif pickerKind ~= "Z" then
+        return
+    end
     lastQuery = nil
     Panel.FilterZones()
 end
@@ -634,6 +686,7 @@ end
 local groupList, serviceList = directory .. "Groups", directory .. "Services"
 local allServices = "All services"
 local rowHeight, visibleRows = 34, 9
+local resultRows = 6
 local rowCounts = {}
 
 -- Reuse buttons across groups. Only visible rows count towards the scroll range.
@@ -659,6 +712,74 @@ local function showRows(column, entries)
     ScrollWindowSetOffset(column, 0)
 end
 
+local searchTabs = {
+    {kind="F", label=towstring("Flight masters"), group="Flights", key=towstring("flight masters flightmasters flights")},
+    {kind="M", label=towstring("Gear merchants"), group="Gear", key=towstring("gear merchants")},
+}
+
+-- Search names independently of rank filters. Reuse the eligible spawns
+-- until the player clears the search or leaves the directory.
+local function directoryNames()
+    local byZone, entries = {}, {}
+    local function add(kind)
+        local title = kind == "M" and "gear merchant" or actions.serviceNames[kind]
+        if not title then return end
+        local source = towstring((title:gsub("^%l", string.upper)))
+        for id, spawns in pairs(actions.ServiceLocations(kind) or {}) do
+            local places = byZone[id] or {}
+            byZone[id] = places
+            for _, s in ipairs(spawns) do
+                if not s.hidden then
+                    local key = s.id .. ":" .. s[1] .. ":" .. s[2] .. ":" .. s[3]
+                    local other = places[key]
+                    if not other then
+                        local name = towstring(s[4])
+                        places[key] = {kind=kind, id=id, spawn=s, name=name, key=wstring.lower(name), source=source}
+                    elseif kind == "Z" then
+                        other.source = towstring(other.kind == "M" and "Gear & mounts" or "Quartermaster & mounts")
+                    end
+                end
+            end
+        end
+    end
+    for _, tab in ipairs(searchTabs) do add(tab.kind) end
+    for _, item in ipairs(directoryItems) do
+        local kind = item.kind
+        if kind ~= "L" and kind ~= "W" and kind ~= "X" and kind ~= "Z" then add(kind) end
+    end
+    -- Keep the underlying gear seller or quartermaster preset for shared spawns.
+    add("Z")
+    for _, area in ipairs(actions.ZoneList(zone, nil, byZone)) do
+        for _, entry in pairs(byZone[area.id]) do
+            entry.group, entry.rank = area.name, area.rank
+            entries[#entries+1] = entry
+        end
+    end
+    table.sort(entries, function(a,b)
+        if a.rank ~= b.rank then return a.rank < b.rank end
+        if a.key ~= b.key then return a.key < b.key end
+        if a.group ~= b.group then return a.group < b.group end
+        if a.spawn[1] ~= b.spawn[1] then return a.spawn[1] < b.spawn[1] end
+        return a.spawn[2] < b.spawn[2]
+    end)
+    return entries
+end
+
+local function searchDirectory(query)
+    matches, pageSize = {}, resultRows
+    for _, item in ipairs(directoryItems) do
+        if wstring.find(item.key, query, 1, true) then matches[#matches+1] = item end
+    end
+    for _, tab in ipairs(searchTabs) do
+        if wstring.find(tab.key, query, 1, true) and actions.Catalogue(tab.kind) then matches[#matches+1] = tab end
+    end
+    directoryNPCs = directoryNPCs or directoryNames()
+    for _, entry in ipairs(directoryNPCs) do
+        if wstring.find(entry.key, query, 1, true) then matches[#matches+1] = entry end
+    end
+    showPage(1)
+end
+
 function Panel.FilterCategories()
     if not directoryItems then return end
     local input = TextEditBoxGetText(directory .. "Search")
@@ -666,20 +787,32 @@ function Panel.FilterCategories()
     lastQuery = input
     WindowSetShowing(directory .. "Clear", input ~= towstring(""))
     local query = searchQuery(input)
-    local active = query and allServices or selectedGroup
+    if not query or not matches then
+        WindowSetShowing(results, query ~= nil)
+        WindowSetShowing(groupList, not query)
+        WindowSetShowing(serviceList, not query)
+        WindowSetShowing(directory .. "GroupTitle", not query)
+        WindowSetShowing(directory .. "ServiceTitle", not query)
+        WindowSetShowing(directory .. "Rule", not query)
+    end
+    if query then
+        directorySlots = nil
+        searchDirectory(query)
+        return
+    end
+    matches, directoryNPCs = nil, nil
     for i, group in ipairs(groups) do
         local row = groupList .. "Rows" .. i
-        ButtonSetPressedFlag(row, group == active)
-        WindowSetShowing(row .. "Selected", group == active)
+        ButtonSetPressedFlag(row, group == selectedGroup)
+        WindowSetShowing(row .. "Selected", group == selectedGroup)
     end
     directorySlots = {}
     for _, item in ipairs(directoryItems) do
-        if (active == allServices or item.group == active) and (not query or wstring.find(item.key, query, 1, true)) then
+        if selectedGroup == allServices or item.group == selectedGroup then
             directorySlots[#directorySlots+1] = item
         end
     end
     showRows(serviceList, directorySlots)
-    WindowSetShowing(directory .. "Empty", #directorySlots == 0)
 end
 
 function Panel.ClearCategories()
@@ -736,7 +869,8 @@ function Panel.ChooseCategory()
 end
 
 function Panel.FirstCategory()
-    if directorySlots then chooseCategory(directorySlots[1]) end
+    if directoryItems and matches then Panel.ChooseFirst()
+    elseif directorySlots then chooseCategory(directorySlots[1]) end
 end
 
 function Panel.Back()
@@ -778,9 +912,10 @@ function Panel.OnPosition(x, y)
 end
 
 local function selectRow(index, share)
-    if pending or not list or not index or index < 1 or index > pageSize then return end
+    if pending or not matches or not index or index < 1 or index > pageSize then return end
     local entry = matches[(page-1)*pageSize + index]
     if not entry then return end
+    if entry.label then chooseCategory(entry); return end
     if share and (entry.spawn or entry.saved) then
         Panel.HideTip()
         releaseFocus()
@@ -940,7 +1075,16 @@ local function initialize()
     LabelSetText(directory .. "GroupTitle", towstring("GROUPS"))
     LabelSetText(directory .. "ServiceTitle", towstring("SERVICES"))
     LabelSetText(directory .. "Caption", towstring("Search all"))
-    LabelSetText(directory .. "Empty", towstring("No matching services"))
+    LabelSetText(results .. "Empty", towstring("No matching services or NPCs"))
+    ButtonSetText(results .. "Prev", towstring("Previous"))
+    ButtonSetText(results .. "Next", towstring("Next"))
+    -- Search results share the History template but need room for long NPC names.
+    for i = 1, resultRows do
+        local row = results .. "Row" .. i
+        LabelSetFont(row .. "Name", "font_clear_small_bold", 0)
+        WindowSetDimensions(row .. "Name", 251, 22)
+        WindowSetDimensions(row .. "Group", 145, 22)
+    end
     ButtonSetText(directory .. "Clear", towstring("x"))
     LabelSetText(zones .. "Caption", towstring("Search"))
     ButtonSetText(zones .. "Clear", towstring("x"))
@@ -1233,6 +1377,7 @@ local helpText = {
 
 local searchHelp = {
     M="Try Havoc shoulders, Officer Ward or Fortress shield.",
+    Z="Search by seller or zone, or enter a rank or price to switch mounts.",
     T="Try Talisman Making or Apothecary.",
     E="Search for RvR or Dungeon to find the right rewards.",
     Y="Only active events with known heralds appear here.",
@@ -1258,6 +1403,7 @@ function Panel.Help()
         if awaitingPosition then text = "Stop waiting for your position and return to the search."
         elseif pickerKind == "F" then text = "Track the nearest flight master until the next loading screen."
         elseif pickerKind == "X" then text = "Find the closest matching tunnel entrance in this zone."
+        elseif pickerKind == "Z" then text = "Nearest uses your highest mount rank unless you enter a rank or price."
         else text = "Find the closest match, including flights when needed." end
     elseif matches and (key:find("^ZonesMerchant%d") or key:find("^ZonesRow%d")) then
         local entry = matches[(page-1)*pageSize + tonumber(key:match("(%d+)$"))]
