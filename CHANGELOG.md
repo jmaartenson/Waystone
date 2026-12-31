@@ -1,5 +1,9 @@
 # Waystone changelog
 
+## 0.8.4 - 2026-12-31
+
+- Nearest now checks flights when there are no matching services or gear merchants nearby.
+
 ## 0.8.3 - 2026-12-31
 
 - Waystone no longer asks for confirmation when an addon clears a waypoint it set.

@@ -401,7 +401,7 @@ function Panel.FilterZones()
             elseif not nearby and matches[1] and matches[1].id == 191 then
                 help = pickerKind == "M" and "Choose a location in Zandri." or "Choose a destination in the Land of the Dead."
             elseif not nearby and #matches > 0 then
-                help = GPS.Connected(zone, matches[1].id) and "Choose a location outside your zone." or "All matches require a flight."
+                help = GPS.Connected(zone, matches[1].id) and "Choose a location outside your zone." or "No flight to a matching location."
             end
             LabelSetText(zones .. "MerchantHint", towstring(help))
         end
@@ -1257,7 +1257,7 @@ function Panel.Help()
         if awaitingPosition then text = "Stop waiting for your position and return to the search."
         elseif pickerKind == "F" then text = "Track the nearest flight master until the next loading screen."
         elseif pickerKind == "X" then text = "Find the closest matching tunnel entrance in this zone."
-        else text = "Compare routes to matching destinations, including portals and tunnels." end
+        else text = "Find the closest match, including flights when needed." end
     elseif matches and (key:find("^ZonesMerchant%d") or key:find("^ZonesRow%d")) then
         local entry = matches[(page-1)*pageSize + tonumber(key:match("(%d+)$"))]
         local s = entry and entry.spawn

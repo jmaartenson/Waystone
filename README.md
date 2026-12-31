@@ -30,7 +30,7 @@ The suggestion is an estimate. Terrain, loading times and exact landing spots ca
 
 Turn on **Click through arrow** in Settings if the arrow gets in the way while targeting or moving the camera. This disables clicks and dragging on the arrow and its nameplate.
 
-Use **Gear** to look up who sells the equipment you're after. In **Find services**, browse by group or search across all groups for trainers, bankers, mailboxes and guild halls. Pick a location or use **Nearest** to compare routes to matching destinations, including the walk after a portal or tunnel.
+Use **Gear** to look up who sells the equipment you're after. In **Find services**, browse by group or search across all groups for trainers, bankers, mailboxes and guild halls. Pick a location or use **Nearest**. If there's no nearby match, Waystone compares the walk from each flight's landing point. Follow the arrow to the flight master, then to the NPC after landing.
 
 For a regular quartermaster, open **Find services > Merchants > Quartermasters**. Use **Gear** to find a seller for a particular set or weapon.
 

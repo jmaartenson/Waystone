@@ -1638,13 +1638,11 @@ function actions.SetNearestFlight(x, y, request)
     return actions.SetPreset("F", flight.zone, flight.spawn, request)
 end
 
--- The Garden offers one flight per zone. Use the public arrival, not a
--- nearer chapter or guild departure that the flight menu cannot select.
-local function gardenChoice(matches,x,y)
-    for _,entry in ipairs(matches) do
-        if entry.id==garden then return true,garden end
-    end
-    local list = departures(garden)
+-- All flights share the approach to the departure. Compare the walk from
+-- each public landing. Only the Garden also has free portals to compare.
+local function flightChoice(matches,zone,x,y)
+    if not matches[1] or matches[1].kind=="X" then return false end
+    local list = departures(zone)
     if not list then return false end
     local flights = GPS.FlightMasters[tonumber(GameData.Player.realm)]
     local offers = GetFlightMasterData and GetFlightMasterData()
@@ -1655,20 +1653,31 @@ local function gardenChoice(matches,x,y)
             if canFly(offer) then available[offer.zoneNum]=true end
         end
     end
-    x,y = playerPosition(garden,x,y)
-    local fm = list[1]
-    if not x then x,y=fm.worldX,fm.worldY end
-    local approach = math.sqrt((x-fm.worldX)^2+(y-fm.worldY)^2)/12 + 340
-    local paths = routes.From and routes.From(garden,x,y)
+    local approach,paths = 0,nil
+    if zone==garden then
+        x,y = playerPosition(zone,x,y)
+        local fm = list[1]
+        if not x then x,y=fm.worldX,fm.worldY end
+        approach = math.sqrt((x-fm.worldX)^2+(y-fm.worldY)^2)/12 + 340
+        paths = routes.From and routes.From(zone,x,y)
+    end
+    local blocked = inactiveSite()
     local best,cost,via
     for _,entry in ipairs(matches) do
         local id,s = entry.id,entry.spawn
         local landing = hallCity[id] or id
         local site = flights[landing] and flights[landing][1]
-        if site and not fortExit[id] and (id~=zandri or entry.kind=="M") then
+        if site and landing~=blocked and not fortExit[id] and not GPS.Connected(zone,id)
+            and (id~=zandri or (zone==garden and entry.kind=="M")) then
             local total,step = math.huge,nil
-            if id==landing and not site.hall and (not available or available[id]) then
-                total = approach + walk(site,s)/12
+            if not site.hall and (not available or available[landing]) then
+                if id==landing then
+                    total = approach + walk(site,s)/12
+                elseif s.hall and zone~=garden then
+                    -- The hall interior and its capital have different map grids.
+                    local gate = GPS.Services.W[tonumber(GameData.Player.realm)][landing][1]
+                    total = (walk(site,gate) + walk(hallRoutes[landing].arrival,s))/12
+                end
             end
             if paths and (hallCity[id] or hallRoutes[id]) then
                 local o=origins[id]
@@ -1684,7 +1693,12 @@ end
 -- Use the same filtered matches for the button, the route hint and the click.
 -- A preferred zone restricts the distance comparison to that map.
 function actions.NearestOptions(matches, zone, x, y)
-    if zone==garden then return gardenChoice(matches,x,y) end
+    if zone==garden then
+        for _,entry in ipairs(matches) do
+            if entry.id==garden then return true,garden end
+        end
+        return flightChoice(matches,zone,x,y)
+    end
     local best, preferred = distant
     local guildZones = routes.GuildZones and routes.GuildZones(zone)
     for _, entry in ipairs(matches) do
@@ -1697,13 +1711,14 @@ function actions.NearestOptions(matches, zone, x, y)
             best, preferred = rank, entry.id
         end
     end
-    return best < distant, preferred, guildZones
+    if best < distant then return true, preferred, guildZones end
+    return flightChoice(matches,zone,x,y)
 end
 
 function actions.SetNearestPreset(matches, x, y, request)
     local zone = GameData.Player.zone
     local available, preferred, guildZones, remote = actions.NearestOptions(matches, zone, x, y)
-    if not available then return false, "No matching locations in this region." end
+    if not available then return false, "No route to a matching location." end
     x, y = playerPosition(zone, x, y)
     if not x then return false end
     request = request or {source="Waystone"}
@@ -1745,8 +1760,13 @@ local function resolveNearest(request, x, y)
     local reason = nearestError(x, y, request)
     if reason then return false, reason end
     -- Use the picker's routing rules without building display or search text.
-    local kind, matches = request.kind, {}
-    for zone, spawns in pairs(actions.ServiceLocations(kind, false, GameData.Player.zone) or {}) do
+    local kind, matches, here = request.kind, {}, GameData.Player.zone
+    local locations = actions.ServiceLocations(kind, false, here)
+    -- Avoid looking up distant keeps and events when a nearby service exists.
+    if not locations and here~=garden and kind~="X" and departures(here) then
+        locations = actions.ServiceLocations(kind)
+    end
+    for zone, spawns in pairs(locations or {}) do
         for _, spawn in ipairs(spawns) do
             if not spawn.hidden then matches[#matches+1] = {id=zone, kind=kind, spawn=spawn} end
         end

@@ -49,7 +49,7 @@ Both pin calls take full-grid `x` and `y` (0 to 65536), even in cities. Waystone
 
 Both calls use the player's position. If your addon already has the player's world coordinates, pass both `options.worldX` and `options.worldY`. Omit both otherwise.
 
-`Waystone.SetNearestService(service, options)` marks the nearest available service. Replace `"mailbox"` with any name in the table.
+`Waystone.SetNearestService(service, options)` uses the same routes as **Find services > Nearest**. If a flight is needed, the service stays marked through the loading screen. Replace `"mailbox"` with any name in the table.
 
 ```lua
 if Waystone and Waystone.SetNearestService then
