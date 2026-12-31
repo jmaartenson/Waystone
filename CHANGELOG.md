@@ -1,5 +1,9 @@
 # Waystone changelog
 
+## 0.8.5 - 2026-12-31
+
+- Added flight destinations below the arrow and Guild registrars under Town services.
+
 ## 0.8.4 - 2026-12-31
 
 - Nearest now checks flights when there are no matching services or gear merchants nearby.

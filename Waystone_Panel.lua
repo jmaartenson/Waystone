@@ -1,6 +1,6 @@
 local GPS = Waystone
 local actions = GPS.PlayerActions
--- This is the last script in the module. Only the local references remain.
+-- The module scripts share player actions through local references.
 GPS.PlayerActions = nil
 local Panel = {}
 GPS.Panel = Panel
@@ -155,10 +155,11 @@ function Panel.CancelLocationShare()
 end
 
 function actions.RefreshActive()
-    if not zone and not pending then return end
+    local visible = zone and WindowGetShowing(form)
+    if not visible and not pending then return end
     local point = GPS.GetWaypoint()
     if pending and point then LabelSetText(confirm .. "CurrentName", point.label or point.name or towstring("Map location")) end
-    if not zone then return end
+    if not visible then return end
     local tracking = towstring("ACTIVE WAYPOINT")
     local via = actions.ShortcutName() or (point and point.flightMaster and (point.flightMaster.via or point.flightMaster.name))
     if point and via then
@@ -206,9 +207,9 @@ local function stockText(slots)
     if not stockNames[slots] then
         local labels = {}
         for code in string.gmatch(slots, "[^|]+") do labels[#labels+1] = slotNames[code] or code end
-        stockNames[slots] = table.concat(labels, ", ")
+        stockNames[slots] = towstring(table.concat(labels, ", "))
     end
-    return towstring(stockNames[slots])
+    return stockNames[slots]
 end
 
 local weaponTypes = {}
@@ -1286,8 +1287,7 @@ function actions.RefreshLauncher()
     if DoesWindowExist(icon) then WindowSetShowing(icon, GPS.settings.launcher) end
 end
 
--- Native movable windows also start moving on a click. Restore the
--- original anchor for clicks and leave a real drag where it ended.
+-- Native movable windows move on clicks too. Restore the anchor unless dragged.
 local function beginPress(name, movable)
     local x, y = WindowGetScreenPosition(name)
     local mouse = SystemData.MousePosition or {}

@@ -1,4 +1,4 @@
--- Realm, then zone. Each spawn has map X, Y, height and name.
+-- Realm, then zone. Each spawn has full-grid X, Y, height, name and NPC ID.
 Waystone.FlightMasters = {
     [1] = { -- Order
         [1] = {

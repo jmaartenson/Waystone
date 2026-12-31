@@ -141,6 +141,23 @@
                     </Anchors>
                     <Color r="255" g="247" b="227" />
                 </Label>
+                <Window name="$parentFlightHint" handleinput="false" popable="false" show="false">
+                    <Size><AbsPoint x="292" y="31" /></Size>
+                    <Anchors><Anchor point="bottom" relativePoint="top"><AbsPoint x="0" y="1" /></Anchor></Anchors>
+                    <Windows>
+                        <DynamicImage name="$parentBackground" texture="Waystone_Arrow" layer="background" handleinput="false">
+                            <Size><AbsPoint x="322" y="31" /></Size>
+                            <Anchors><Anchor point="center" relativePoint="center" /></Anchors>
+                            <TexCoords x="0" y="968" /><TexDims x="232" y="48" />
+                        </DynamicImage>
+                        <Label name="$parentText" font="font_clear_small" handleinput="false" textalign="center"
+                               wordwrap="false" ignoreFormattingTags="true" textAutoFitMinScale="0.8" ellipsisOnCrop="true" warnOnTextCropped="false">
+                            <Size><AbsPoint x="272" y="24" /></Size>
+                            <Anchors><Anchor point="center" relativePoint="center" /></Anchors>
+                            <Color r="148" g="222" b="218" />
+                        </Label>
+                    </Windows>
+                </Window>
                 <Window name="$parentTravelHint" handleinput="false" popable="false" show="false">
                     <Size><AbsPoint x="292" y="31" /></Size>
                     <Anchors><Anchor point="bottom" relativePoint="top"><AbsPoint x="0" y="1" /></Anchor></Anchors>

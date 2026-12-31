@@ -142,7 +142,7 @@ local function drawWorld(t, origins)
 end
 
 function Trail.Draw(t, origins)
-    -- Use world positions even if the camera still uses the previous zone.
+    -- The trail uses the player's map grid independently of the camera origin.
     local origin = origins[t.playerZone]
     if not t.x or t.positionZone ~= t.playerZone or t.arrived or not t.worldX then return Trail.Clear() end
     if t.x < origin[1] or t.x > origin[1]+65536 or t.y < origin[2] or t.y > origin[2]+65536 then

@@ -3,6 +3,7 @@ Waystone.Categories = {
     {"B", "Personal bankers", "Town services"},
     {"V", "Guild vaults", "Town services"},
     {"W", "Guild halls", "Town services"},
+    {"O", "Guild registrars", "Town services"},
     {"L", "Mailboxes", "Town services"},
     {"U", "Auctioneers", "Town services"},
     {"H", "Barber surgeons", "Town services"},
@@ -1729,6 +1730,30 @@ Waystone.Services = {
                 {20629, 45269, 6237, "Mailbox", id=132},
                 {27546, 42000, 5184, "Mailbox", id=132},
                 {44410, 44897, 5376, "Mailbox", id=132},
+            },
+        },
+    },
+    ["O"] = { -- Guild registrars
+        [1] = {
+            [62] = {
+                {33485, 35184, 10954, "Rundal Dalfsson", id=1003469},
+            },
+            [110] = {
+                {7679, 2383, 16754, "Guntram Schreiber", id=924},
+            },
+            [162] = {
+                {18862, 49683, 13735, "Guntram Schreiber", id=924},
+            },
+        },
+        [2] = {
+            [61] = {
+                {28517, 26277, 10288, "Skotgurk Da Writa", id=1004067},
+            },
+            [104] = {
+                {6541, 49721, 19080, "Astrid Ragnein", id=1757},
+            },
+            [161] = {
+                {32986, 29432, 17415, "Astrid Ragnein", id=1757},
             },
         },
     },

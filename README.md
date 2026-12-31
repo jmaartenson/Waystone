@@ -24,6 +24,8 @@ From a fortress, **Flights > Nearest** points to a friendly flight master in the
 
 Waystone can guide you through your guild hall, between your realm's capitals and through Skaven tunnels. The arrow and trail lead you to each entrance and pick up the route on the other side. The map pin and any link you share still point to your destination.
 
+When the arrow points to a flight master, look below it for **Fly to** and the name of the landing zone. A plain **Flights > Nearest** search leaves the destination up to you.
+
 **Travel** compares the trip to your waypoint with available flights, your Book of Binding, guild hall scrolls and War Report destinations. It shows cooldowns, scroll counts and the nearest friendly flight master. If a ready shortcut looks faster, a hint appears under the arrow. You choose whether to use it.
 
 The suggestion is an estimate. Terrain, loading times and exact landing spots can change which route is quickest. **Refresh** checks your options again. The War Report row shows a matching zone or a zone count. Click **War Report** for the full list.

@@ -1,5 +1,5 @@
--- Translate positional calls to the current API. No routing or ownership
--- rules belong here. Remove this file and its manifest entry together.
+-- Convert positional arguments to options so all callers use the same
+-- waypoint validation and ownership checks.
 local ws = Waystone
 local waypoint, mapPoint, spawn = ws.SetWaypoint, ws.SetMapPoint, ws.SetSpawn
 local flight, service = ws.SetNearestFlight, ws.SetNearestService

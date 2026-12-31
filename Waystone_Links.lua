@@ -6,8 +6,7 @@ local previous, active
 local prefix = towstring("Waystone:")
 local blank = towstring("")
 
--- Link attributes are copied verbatim. Escape delimiters and embedded
--- link tags, keeping both clients' text in its original wide form.
+-- Escape delimiters and embedded tags without converting wide strings.
 local escapes = {"~", ";", '"', "<", ">", ":"}
 local function encode(text)
     if not text then return blank end
@@ -146,7 +145,7 @@ end
 function Links.Recall(p, fromHistory)
     local zone, x, y, kind, id = p.zone, p.x, p.y, p.kind, p.id
     local name, label, height = p.name, p.label, p.height
-    -- History retains the original source, but replay is a player selection.
+    -- History displays the source. Recalling a waypoint gives the player ownership.
     local request = {source=p.source, saved=p, close=fromHistory, chatLink=not fromHistory and p.source=="Chat"}
     local ok, reason
     if id > 0 then

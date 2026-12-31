@@ -5,9 +5,13 @@ GPS.Travel = Travel
 
 local panel = "WaystonePanelTravel"
 local hint = "WaystoneWindowTravelHint"
-local goal, tracking, origins, opened
+local flightHint = "WaystoneWindowFlightHint"
+local shownLanding
+local origins = actions.Routes.origins
+local goal, tracking, opened
+local zoneNames, halls
 local watching = false
-local items, reports, reportSummary, offers, dirty, nextReady, lastTick, lastRequest, lastWar
+local items, reports, reportSummary, offers, inventoryDirty, nextReady, lastTick, lastRequest, lastWar
 local binds, camps, indexedSide, lastBind
 local labels, hintText, hintKind = {}, nil, nil
 local itemIcons = {Book=327, Guild=248, Second=27007}
@@ -45,7 +49,7 @@ end
 
 local function inventory(side, now)
     local bag = GetInventoryItemData and GetInventoryItemData()
-    if not bag or not scrolls[side] then return end
+    if not bag then return end
     local found, expiry = {}, nil
     for _, item in pairs(bag) do
         local id = item.uniqueID
@@ -94,6 +98,7 @@ end
 local function status(seconds)
     if not seconds then return "Unknown" end
     if seconds <= 0 then return "Ready" end
+    if not opened then return "Cooldown" end
     return string.format("%d:%02d", math.floor(seconds/60), seconds%60)
 end
 
@@ -128,6 +133,12 @@ local function label(key, value)
     labels[key] = value
     LabelSetText(panel..key, towstring(value))
     return true
+end
+
+-- These labels use the same zone names until Travel is refreshed or closed.
+local function zoneName(id)
+    if not zoneNames[id] then zoneNames[id] = GPS.ZoneName(id) end
+    return zoneNames[id]
 end
 
 local function setStatus(key, value, blocked)
@@ -170,6 +181,20 @@ local function showHint(text, kind)
     if DoesWindowExist("WaystoneWindow") then WindowSetShowing(hint, text ~= nil) end
 end
 
+local function showLanding(zone)
+    if zone == shownLanding then return end
+    if zone then
+        LabelSetText(flightHint.."Text", towstring("Fly to ")..GPS.ZoneName(zone))
+    end
+    if not zone or not shownLanding then
+        WindowSetShowing(flightHint, zone ~= nil)
+        -- Keep a faster alternative below the flight instruction.
+        WindowClearAnchors(hint)
+        WindowAddAnchor(hint, "bottom", "WaystoneWindow", "top", 0, zone and 33 or 1)
+    end
+    shownLanding = zone
+end
+
 local function distance(x,y,tx,ty)
     return math.sqrt((x-tx)^2+(y-ty)^2)/12
 end
@@ -186,7 +211,7 @@ local function remaining(zone, site, direct)
     return distance(o[1]+site[1], o[2]+site[2], goal.worldX, goal.worldY)
 end
 
-local function recommendation(side, flight, landing, x, y, paths, bind, war, halls, now, blocked)
+local function recommendation(side, flight, landing, x, y, paths, bind, war, now, blocked)
     if not goal then return "Set a waypoint for a suggestion" end
     local player = GameData.Player
     local direct = GPS.Connected(player.zone, goal.zone)
@@ -219,7 +244,7 @@ local function recommendation(side, flight, landing, x, y, paths, bind, war, hal
             -- keep the flight until riding the rest is actually cheaper.
             if cost + (tracking.shortcut == "flight" and 0 or 160) < best then
                 best = cost
-                route = towstring(offers and "Fly to " or "Check flights to ") .. GPS.ZoneName(landing)
+                if opened then route = towstring(offers and "Fly to " or "Check flights to ") .. zoneName(landing) end
                 if direct then guide = "flight" end
             end
         end
@@ -245,7 +270,7 @@ local function recommendation(side, flight, landing, x, y, paths, bind, war, hal
             consider(zone,event.rvr and camps[zone] or nil,280,"Report",event.place)
         end
     end
-    for i, scroll in ipairs(scrolls[side] or {}) do
+    for i, scroll in ipairs(scrolls[side]) do
         local id, zone = scroll[1], scroll[2]
         local localRoom = zone==player.zone and paths and (paths.stage=="room" or paths.stage=="deck")
         if not localRoom and halls[zone] and itemStatus(id,now) == "Ready" then
@@ -275,43 +300,58 @@ local function travelBlockReason()
     if player.isBeingThrown or player.isDead then return "Unavailable" end
 end
 
+function actions.SetFlightOffers(list)
+    offers = list and #list > 0 and list or nil
+end
+
 local function refresh(now)
     local side = tonumber(GameData.Player.realm)
-    if not scrolls[side] then return showHint(nil) end
     local blocked = travelBlockReason()
-    if not opened and blocked then return showHint(nil) end
+    if not scrolls[side] or (not opened and blocked) then
+        showLanding(nil)
+        return showHint(nil)
+    end
     indexRallies(side)
-    if dirty or (nextReady and now >= nextReady) then
+    if inventoryDirty or (nextReady and now >= nextReady) then
         items, nextReady = inventory(side,now)
-        offers = GetFlightMasterData and GetFlightMasterData()
-        if offers and #offers == 0 then offers = nil end
-        dirty = false
+        inventoryDirty = false
     end
     if not reports then reports, reportSummary = readReport() end
     local war = reportStatus()
     if war == "Ready" and lastWar ~= war then requestReport(now,60) end
     lastWar = war
     local book = itemStatus(bookId,now)
-    local halls = actions.ServiceLocations("W") or {}
-    local flight, landing, x, y, paths = actions.TravelFlight(offers,halls)
+    if not halls or not SystemData.Events.CAMPAIGN_CITY_UPDATED then
+        halls = actions.ServiceLocations("W") or {}
+    end
+    local flight, landing, x, y, paths = actions.TravelFlight(offers,halls,opened)
     local bind = bookLocation()
     if (bind.zone == 161 or bind.zone == 162) and not halls[bind.zone] then book = "City closed" end
     local route, shortcut, kind, reportPlace = recommendation(side,flight,landing,x,y,paths,
-        book == "Ready" and bind,war,halls,now,blocked)
-    if tracking and not tracking.waiting then showHint(shortcut,kind) else showHint(nil) end
+        book == "Ready" and bind,war,now,blocked)
+    local active = tracking and not tracking.waiting and not blocked
+    -- At an automatic departure the distance line already shows the landing.
+    if active and landing and landing ~= GameData.Player.zone and landing ~= tracking.zone
+        and not tracking.exit and not tracking.door
+        and (goal.flightZone or tracking.flight) and not (tracking.status and tracking.status == tracking.landing) then
+        showLanding(landing)
+    else
+        showLanding(nil)
+    end
+    if active then showHint(shortcut,kind) else showHint(nil) end
     if not opened then return end
     label("Route",route)
-    label("Goal",goal and ((goal.label or goal.npcName or goal.coords)..towstring(" - ")..GPS.ZoneName(goal.zone)) or "ROUTE")
+    label("Goal",goal and ((goal.label or goal.npcName or goal.coords)..towstring(" - ")..zoneName(goal.zone)) or "ROUTE")
     local via = flight and flight.door and towstring(flight.door[4])
-    label("Flight",flight and (towstring("Flight master - ")..flight.name..(via and towstring(" via ")..via or towstring(" - ")..GPS.ZoneName(flight.zone)))
+    label("Flight",flight and (towstring("Flight master - ")..flight.name..(via and towstring(" via ")..via or towstring(" - ")..zoneName(flight.zone)))
         or (not x and "Move to locate a flight master" or "No nearby flight master"))
-    label("BookPlace",bind.zone and bind.name..towstring(" - ")..GPS.ZoneName(bind.zone) or bind.name)
+    label("BookPlace",bind.zone and bind.name..towstring(" - ")..zoneName(bind.zone) or bind.name)
     setStatus("BookStatus",book,blocked)
     for i, scroll in ipairs(scrolls[side]) do
         local key = i == 1 and "Guild" or "Second"
         local stack = items and items[scroll[1]]
         label(key.."Name",scroll[3]..(stack and " x"..stack.count or ""))
-        label(key.."Place",towstring(scroll[4].." - ")..GPS.ZoneName(scroll[2]))
+        label(key.."Place",towstring(scroll[4].." - ")..zoneName(scroll[2]))
         local state = halls[scroll[2]] and itemStatus(scroll[1],now) or "City closed"
         setStatus(key.."Status",state,blocked)
     end
@@ -331,55 +371,63 @@ function Travel.Update()
     refresh(now)
 end
 
-function Travel.InventoryChanged() dirty = true end
+function Travel.InventoryChanged() inventoryDirty = true end
 function Travel.ReportChanged() reports = nil end
+function Travel.CityChanged() halls = nil end
 
 local listeners = {
-    UPDATE_PROCESSED="Update", PLAYER_INVENTORY_SLOT_UPDATED="InventoryChanged",
-    PLAYER_COOLDOWN_TIMER_SET="InventoryChanged", INTERACT_SHOW_FLIGHTMASTER="InventoryChanged",
-    CURRENT_EVENTS_LIST_UPDATED="ReportChanged",
+    UPDATE_PROCESSED="Waystone.Travel.Update",
+    PLAYER_INVENTORY_SLOT_UPDATED="Waystone.Travel.InventoryChanged",
+    PLAYER_COOLDOWN_TIMER_SET="Waystone.Travel.InventoryChanged",
+    INTERACT_SHOW_FLIGHTMASTER="Waystone.FlightOpened",
+    CURRENT_EVENTS_LIST_UPDATED="Waystone.Travel.ReportChanged",
+    CAMPAIGN_CITY_UPDATED="Waystone.Travel.CityChanged",
 }
 
-local function watch(reuse)
+local function watch(reuse, reportInterval)
     local enabled = opened or (tracking and not tracking.waiting) or false
     if not GetGameTime then return end
     if enabled ~= watching then
         local listen = enabled and RegisterEventHandler or UnregisterEventHandler
         for event, handler in pairs(listeners) do
             local id = SystemData.Events[event]
-            if id then listen(id,"Waystone.Travel."..handler) end
+            if id then listen(id,handler) end
         end
         watching = enabled
     end
     if not enabled then
+        showLanding(nil)
         showHint(nil)
-        items, reports, offers, nextReady = nil, nil, nil, nil
+        items, reports, offers, nextReady, halls = nil, nil, nil, nil, nil
         return
     end
-    if not reuse then dirty, reports, lastBind = true,nil,nil end
-    lastTick = nil
-    Travel.Update()
+    if not reuse then
+        inventoryDirty, reports, lastBind, halls = true,nil,nil,nil
+        actions.SetFlightOffers(GetFlightMasterData and GetFlightMasterData())
+    end
+    lastTick = GetGameTime()
+    if reportInterval then requestReport(lastTick,reportInterval) end
+    refresh(lastTick)
 end
 
-function actions.TrackTravel(d, t, grid)
+function actions.TrackTravel(d, t)
     -- A tracker can move its waypoint repeatedly in the same zone. Keep
     -- the current travel data, but recompute the route on each update.
     local reuse = watching and d and d.automatic and goal and d ~= goal and d.addonId == goal.addonId
         and d.zone == goal.zone and tracking.playerZone == t.playerZone
-    goal, tracking, origins = d,t,grid
     -- Showing the arrow can expose its children before the first hint.
-    if t and not hintText then WindowSetShowing(hint, false) end
-    if d and t and not t.waiting and GetGameTime and not GameData.Player.inCombat then
-        requestReport(GetGameTime(),60)
+    if t and not tracking then
+        WindowSetShowing(hint, false)
+        WindowSetShowing(flightHint, false)
     end
-    watch(reuse)
+    goal, tracking = d,t
+    watch(reuse, t and not t.waiting and not GameData.Player.inCombat and 60)
 end
 
 function Travel.Refresh()
     if not opened then return end
-    local now = GetGameTime()
-    requestReport(now,1)
-    watch()
+    zoneNames = {}
+    watch(false,1)
 end
 
 function actions.ShowTravel()
@@ -397,7 +445,7 @@ end
 
 function actions.HideTravel()
     if not opened then return end
-    opened = false
+    opened, zoneNames = false, nil
     if not tracking or tracking.waiting then watch() end
 end
 

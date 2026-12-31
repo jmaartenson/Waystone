@@ -59,16 +59,16 @@ end
 
 | Group | Service names |
 |---|---|
-| Town services | `personal banker`, `guild vault`, `guild hall`, `mailbox`, `auctioneer`, `barber surgeon` |
+| Town services | `personal banker`, `guild vault`, `guild hall`, `guild registrar`, `mailbox`, `auctioneer`, `barber surgeon` |
 | Trainers | `career trainer`, `renown trainer`, `craft trainer` |
 | Merchants | `craft supplier`, `quartermaster`, `talisman merchant`, `siege weapon merchant`, `upgrade merchant` |
 | Travel and events | `rally master`, `skaven tunnel`, `weekly herald`, `seasonal herald` |
 
-`Waystone.SetNearestFlight(options)` marks the nearest friendly flight master.
+`Waystone.SetNearestFlight(options)` marks the nearest friendly flight master. If your addon knows where the player needs to fly, pass the numeric destination zone ID in `options.flightZone`. Omit it when the destination is unknown.
 
 ```lua
 if Waystone and Waystone.SetNearestFlight then
-    return Waystone.SetNearestFlight({ addonId = "GateGuide" })
+    return Waystone.SetNearestFlight({ addonId = "GateGuide", flightZone = 191 })
 end
 ```
 
@@ -85,6 +85,7 @@ end
 | `fromMap` | `true` for a waypoint with a map pin |
 | `waiting` | `true` while waiting for a zone or following an intermediate leg |
 | `flightMaster` | `nil` or a table with `zone`, `name`, full-grid `x`, `y`, `height` and optional entrance or portal in `via` |
+| `flightZone` | Destination ID supplied to `SetNearestFlight`, or `nil`. The waypoint's `zone` still identifies the departure. |
 
 ## Update your addon's waypoint automatically
 

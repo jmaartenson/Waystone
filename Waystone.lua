@@ -11,8 +11,8 @@ local mapDisplay = "EA_Window_WorldMapZoneViewMapDisplay"
 local mapPin = "WaystoneMapPin"
 local events = SystemData.Events
 local directions = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"}
--- The destination belongs to the player. The arrow's current target may
--- instead be a flight master in the region the player can reach on foot.
+-- The destination stays fixed while the arrow follows a flight master,
+-- guild entrance, portal or tunnel along the route.
 local destination, target, registered, waitingNearest
 local defaults = {scale=100, launcher=true, locked=false, clickthrough=false, eta=true,
     gem=true, flames=true, chime=true, trail=false, mmnavigator=false, myRanks=false,
@@ -137,8 +137,8 @@ local function onDeck(zone, x, y)
     return (x-o[1]-path.arrival[1])^2 + (y-o[2]-path.arrival[2])^2 <= 2400^2
 end
 
--- A hall transfer can update the zone before the coordinates. Connected
--- outdoor maps legitimately keep positions on the previous grid.
+-- The zone can change before the player coordinates during a hall transfer.
+-- Connected outdoor maps can share a grid across the border.
 local function staleCityPosition(zone,x,y)
     if not hallCity[zone] and not hallRoutes[zone] then return false end
     local o = origins[zone]
@@ -172,8 +172,8 @@ local tierFour = {[region[3]]=true,[region[105]]=true,[region[205]]=true}
 local garden, zandri = 413, 191
 local trainer = {C=true, R=true, T=true}
 
--- A capital and its evacuation camp share many NPCs. SHUTDOWN means
--- the siege has ended. Without campaign data keep the regular city.
+-- During a siege, city services move to the evacuation camp. Missing
+-- campaign data and SHUTDOWN both leave services in the capital.
 local citySite = {[162]=true,[161]=true,[110]=true,[104]=true}
 local function inactiveSite()
     local order = tonumber(GameData.Player.realm) == 1
@@ -253,12 +253,12 @@ local function axis(x, y, z, center, dx, dy)
 end
 
 local function headingAt(x, y, z)
-    local visible, center = WorldToScreen(x, y, z)
+    local visible, center, centerY = WorldToScreen(x, y, z)
     if not visible then return end
     local east = axis(x, y, z, center, 48, 0)
     local south = axis(x, y, z, center, 0, 48)
     if not east or not south or east*east + south*south < 16 then return end
-    return math.deg(math.atan2(south, east))
+    return math.deg(math.atan2(south, east)), centerY
 end
 
 local function camera(t, elapsed)
@@ -269,10 +269,10 @@ local function camera(t, elapsed)
     -- Reuse a visible height. When it leaves the view, search nearby
     -- first and spread the rest of the 16-bit height range over ticks.
     if t.z then
-        local heading = headingAt(t.sceneX, t.sceneY, t.z)
+        local heading, centerY = headingAt(t.sceneX, t.sceneY, t.z)
         if heading then
             t.tried, t.missed = 0, 0
-            return heading
+            return heading, centerY
         end
         -- Recheck the cached height first on the next tick.
         t.missed = t.missed + elapsed
@@ -286,13 +286,14 @@ local function camera(t, elapsed)
         local n = t.tried
         local step = n % 2 == 0 and n / 2 or -(n+1) / 2
         local z = -((step * 128 - t.start) % 65536)
-        local heading = headingAt(t.sceneX, t.sceneY, z)
+        local heading, centerY
+        if z ~= t.z then heading, centerY = headingAt(t.sceneX, t.sceneY, z) end
         if not heading and maps then
             for _, id in ipairs(maps) do
                 local origin = origins[id]
                 if origin ~= t.origin then
                     local x, y = t.x - origin[1], t.y - origin[2]
-                    heading = headingAt(x, y, z)
+                    heading, centerY = headingAt(x, y, z)
                     if heading then
                         t.sceneX, t.sceneY, t.origin = x, y, origin
                         break
@@ -302,7 +303,7 @@ local function camera(t, elapsed)
         end
         if heading then
             t.z, t.tried, t.missed = z, 0, 0
-            return heading
+            return heading, centerY
         end
         t.tried = n + 1
         if t.tried == 512 then
@@ -328,8 +329,7 @@ local function updateEta(t, elapsed)
     end
 end
 
--- Only a hover or target supplies a live object ID. A database creature
--- ID is never valid for AttachWindowToWorldObject.
+-- AttachWindowToWorldObject needs the live ID from a hover or target.
 local marker, foot = "WaystoneMarker", "WaystoneFoot"
 local slots = {"mouseovertarget", "selffriendlytarget", "selfhostiletarget"}
 
@@ -365,7 +365,7 @@ local function walk(a,b)
     return math.sqrt((a[1]-b[1])^2 + (a[2]-b[2])^2)
 end
 
--- Cache the approaches, not guild eligibility or the player's current room.
+-- Cache the approaches. Guild access and the player's room can change mid-route.
 local function addHall(list,city,side,realm)
     local path = hallRoutes[city]
     local halls = GPS.Services and GPS.Services.W and GPS.Services.W[side]
@@ -523,11 +523,15 @@ end
 
 -- The camera pivots roughly six feet above the player. Estimate the floor
 -- from the local vertical projection, only close to a known spawn.
-local function floorHint(t)
+local function floorHint(t, y)
     local res = SystemData.screenResolution
     if not t.z or not res or not WorldToScreen then return end
-    local ok, _, y = WorldToScreen(t.sceneX, t.sceneY, t.z)
-    if not ok then return end
+    -- The camera center can still be visible when the heading probes fail.
+    if not y then
+        local ok, _, row = WorldToScreen(t.sceneX, t.sceneY, t.z)
+        if not ok then return end
+        y = row
+    end
     local step = y > res.y/2 and -24 or 24
     local visible, _, other = WorldToScreen(t.sceneX, t.sceneY, t.z + step)
     if not visible or math.abs(other-y) < 3 then return end
@@ -538,14 +542,14 @@ local function floorHint(t)
     return "Here"
 end
 
-local function updateProximity(t)
+local function updateProximity(t, centerY)
     if not t.npc then return end
     if t.playerZone ~= t.zone or t.feet > 120 then
         t.floor = nil
         stopMarker(t)
         return
     end
-    t.floor = t.height and floorHint(t)
+    t.floor = t.height and floorHint(t, centerY)
     if not t.near then startMarker(t) end
     -- A flight master on a platform can be visible from the stairs.
     -- Keep listening for a match even when hiding the estimated spawn.
@@ -670,8 +674,7 @@ local function drawArrow(t, heading)
     if lost or t.faded then fadeArrow(t, lost) end
 end
 
--- Regular landing zones before a flight menu opens. Forts, side maps
--- and special destinations need an actual offer from the flight master.
+-- Standard flight destinations used until the flight master reports offers.
 local landings = {[garden]=true}
 for _, id in ipairs({1,2,3,5,6,7,8,9,11,100,101,102,103,105,106,107,108,109,200,201,202,203,205,206,207,208,209}) do
     landings[id] = true
@@ -686,22 +689,27 @@ end
 
 local function landingZone(offers, requireFare)
     local d = destination
-    local zone = hallCity[d.zone] or d.zone
+    -- A Nearest Flight request has the departure NPC's coordinates. Never
+    -- use those to rank alternate landings in the destination region.
+    local requested = d.flightZone or d.zone
+    local zone = hallCity[requested] or (d.flightZone and fortExit[requested]) or requested
     local best, distance
     if offers then
         for _, offer in ipairs(offers) do
             local id = offer.zoneNum
-            if canFly(offer,requireFare) and origins[id] and GPS.Connected(zone, id) then
-                if id == zone then best = id; break end
-                local dx = d.worldX - origins[id][1] - 32768
-                local dy = d.worldY - origins[id][2] - 32768
-                local squared = dx*dx + dy*dy
-                if not distance or squared < distance then best, distance = id, squared end
+            if origins[id] and canFly(offer,requireFare) then
+                if id == zone then return id end
+                if not d.flightZone and GPS.Connected(zone, id) then
+                    local dx = d.worldX - origins[id][1] - 32768
+                    local dy = d.worldY - origins[id][2] - 32768
+                    local squared = dx*dx + dy*dy
+                    if not distance or squared < distance then best, distance = id, squared end
+                end
             end
         end
     else
         local side = tonumber(GameData.Player.realm)
-        if landings[zone] or (GameData.Player.zone==garden and zone==zandri and d.preset=="M")
+        if landings[zone] or (zone==zandri and (d.flightZone or (GameData.Player.zone==garden and d.preset=="M")))
             or (side == 1 and (zone == 162 or zone == 62))
             or (side == 2 and (zone == 161 or zone == 61)) then best = zone end
     end
@@ -757,9 +765,12 @@ local function draw(t, heading)
 end
 
 function GPS.FlightOpened()
+    if not GetFlightMasterData then return end
+    local offers = GetFlightMasterData()
+    if actions.SetFlightOffers then actions.SetFlightOffers(offers) end
     local t = target
-    if not t or not t.flight or not t.feet or t.feet > 120 or not GetFlightMasterData then return end
-    t.landing, t.offered = landingHint(GetFlightMasterData()), true
+    if not t or not t.flight or not t.feet or t.feet > 120 then return end
+    t.landing, t.offered = landingHint(offers), true
     draw(t, t.heading)
 end
 
@@ -822,7 +833,7 @@ function GPS.GetWaypoint()
     local flight = target.flight
     return {
         zone = d.zone, x = d.mapX, y = d.mapY, height = d.height, fromMap = d.mapPoint ~= nil,
-        name = d.npcName, label = d.label, coords = d.coords, addonId = d.addonId,
+        name = d.npcName, label = d.label, coords = d.coords, addonId = d.addonId, flightZone = d.flightZone,
         waiting = target.waiting == true or target.flights ~= nil or target.exit == true,
         flightMaster = flight and {zone=flight.zone, name=flight.name, height=flight.spawn[3],
             via=flight.door and towstring(flight.door[4]),
@@ -839,7 +850,7 @@ local function stopTracking(t)
     stopMarker(t)
     if t.areaWatch then UnregisterEventHandler(events.PLAYER_AREA_CHANGED, "Waystone.AreaChanged") end
     if t.cityWatch then UnregisterEventHandler(events.CAMPAIGN_CITY_UPDATED, "Waystone.CityChanged") end
-    if t.flights and events.INTERACT_SHOW_FLIGHTMASTER then
+    if t.flightWatch then
         UnregisterEventHandler(events.INTERACT_SHOW_FLIGHTMASTER, "Waystone.FlightOpened")
     end
     if t.faded and WindowSetTintColor then WindowSetTintColor(arrow, 255, 255, 255) end
@@ -960,7 +971,9 @@ local function startTracking(zone, previous, position)
         t.cityWatch = true
         RegisterEventHandler(events.CAMPAIGN_CITY_UPDATED, "Waystone.CityChanged")
     end
-    if t.flights and events.INTERACT_SHOW_FLIGHTMASTER then
+    -- Travel owns the menu listener while its timed checks are available.
+    if t.flights and events.INTERACT_SHOW_FLIGHTMASTER and not (GPS.Travel and GetGameTime) then
+        t.flightWatch = true
         RegisterEventHandler(events.INTERACT_SHOW_FLIGHTMASTER, "Waystone.FlightOpened")
     end
     WindowSetShowing(window, true)
@@ -1001,7 +1014,7 @@ end
 
 local function route(zone, previous, shortcut, request)
     local d = destination
-    -- Seed the arrow from the same world position used to choose Nearest.
+    -- Start the arrow at the position that determined the nearest destination.
     local position = request and request.x and request or previous
     local step = type(shortcut) == "table" and shortcut
     local exit = step and step.entry or (hallCity[zone] == d.zone and hallRoutes[d.zone].exit)
@@ -1044,11 +1057,11 @@ local function route(zone, previous, shortcut, request)
         applyArrow()
         LabelSetText(window .. "Distance", towstring("Waiting for ") .. GPS.ZoneName(d.zone))
         WindowSetShowing(window, true)
-        if GPS.Travel then actions.TrackTravel(d, target, origins) end
+        if GPS.Travel then actions.TrackTravel(d, target) end
         return
     end
     startTracking(zone, previous, position)
-    if shortcut == nil and GPS.Travel then actions.TrackTravel(d, target, origins) end
+    if shortcut == nil and GPS.Travel then actions.TrackTravel(d, target) end
 end
 
 -- Travel can switch legs without replacing the waypoint, pin or history.
@@ -1120,7 +1133,7 @@ function GPS.ZoneChanged(zone)
         if GPS.settings.trail and actions.Trail then actions.Trail.Clear() end
         t.playerZone = zone
         t.retry, t.tried, t.missed, t.floor = 0, 0, 0, nil
-        if GPS.Travel then actions.TrackTravel(destination, t, origins) end
+        if GPS.Travel then actions.TrackTravel(destination, t) end
     else
         if not t.waiting then stopTracking(t) end
         route(zone)
@@ -1147,8 +1160,8 @@ function GPS.Update(elapsed)
         if t.elapsed >= 1.5 then clearNow() end
     elseif WorldToScreen and t.elapsed >= 1/30 then
         updateEta(t, t.elapsed)
-        local heading = camera(t, t.elapsed)
-        updateProximity(t)
+        local heading, centerY = camera(t, t.elapsed)
+        updateProximity(t, centerY)
         draw(t, heading)
         t.elapsed = 0
     end
@@ -1240,6 +1253,7 @@ end
 
 local function labelActive(label)
     if not destination then return false end
+    if destination.label == label then return true end
     destination.label = label
     local last = GPS.settings.history[1]
     if last and not destination.automatic then
@@ -1338,6 +1352,7 @@ local function alreadyFollowing(d)
     return old and old.zone == d.zone and old.preset == d.preset and old.creatureId == d.creatureId
         and (old.mapPoint ~= nil) == (d.mapPoint ~= nil)
         and old.pinId == d.pinId and old.nearest == d.nearest and old.height == d.height
+        and old.flightZone == d.flightZone
         and old.npc == d.npc and (old.label or old.npcName) == (d.label or d.npcName)
         and math.abs(old.mapX-d.mapX) < 0.001 and math.abs(old.mapY-d.mapY) < 0.001
 end
@@ -1375,6 +1390,7 @@ local function setWaypoint(zone, x, y, label, height, mapPoint, npc, request)
         zone = zone, mapPoint = mapPoint, label = cleanLabel(label), preset = request.preset,
         creatureId = request.spawn and request.spawn.id, pinId = request.pinId,
         source = request.source or "Addon", addonId = request.addonId, nearest = request.nearest,
+        flightZone = request.flightZone,
         cityService = mapPoint and mapPoint.cityService,
         worldX = x + (origin[3] or origin[1]), worldY = y + (origin[4] or origin[2]),
         mapX = x, mapY = y, height = height, npcName = npcName, npc = npcName and wstring.lower(npcName),
@@ -1592,16 +1608,22 @@ local function playerPosition(zone, x, y)
 end
 
 -- Travel advice uses the same departure and landing as the arrow.
-function actions.TravelFlight(offers, halls)
+function actions.TravelFlight(offers, halls, opened)
     local zone = GameData.Player.zone
     local x, y = playerPosition(zone)
     local paths = x and routes.From and routes.From(zone,x,y,halls)
     local flight = target and target.flight
-    if not flight and x then
+    -- The Travel tab always lists a departure. The arrow needs one only
+    -- when a flight can be part of the route.
+    local landing
+    if destination and (destination.flightZone or destination.zone ~= zone) then
+        landing = landingZone(offers, GPS.Connected(zone, destination.zone))
+    end
+    if not flight and x and (opened or (landing and destination.preset ~= "F")) then
         local choices = departures(zone)
         if choices then flight = nearest(choices, x, y, zone, false, paths) end
     end
-    return flight, destination and landingZone(offers, GPS.Connected(zone, destination.zone)), x, y, paths
+    return flight, landing, x, y, paths
 end
 
 -- A missing position can be retried on the next movement event.
@@ -1750,7 +1772,7 @@ end
 
 actions.serviceNames = {
     F="flight master", M="seller", C="career trainer", R="renown trainer", T="craft trainer",
-    B="personal banker", V="guild vault", U="auctioneer", L="mailbox", A="craft supplier",
+    B="personal banker", V="guild vault", O="guild registrar", U="auctioneer", L="mailbox", A="craft supplier",
     H="barber surgeon", Q="quartermaster", J="talisman merchant", D="siege weapon merchant", K="upgrade merchant",
     I="rally master", X="skaven tunnel", W="guild hall", E="weekly herald", Y="seasonal herald",
 }
@@ -1779,6 +1801,11 @@ end
 local function requestNearest(kind, options)
     local request, opts = addonRequest(options)
     if not request then return false, "Invalid Waystone options." end
+    if kind == "F" and opts.flightZone ~= nil then
+        local id = opts.flightZone
+        if not finite(id) or id <= 0 or id % 1 ~= 0 then return false, "Invalid flight zone." end
+        request.flightZone = id
+    end
     request.kind = kind
     local ok, reason = resolveNearest(request, opts.worldX, opts.worldY)
     if ok or reason then return ok, reason end
@@ -1853,8 +1880,7 @@ function GPS.UpdateMapPin()
     WindowSetShowing(mapHint, true)
 end
 
--- A single click-through child of the stock map. Keep the original map
--- projection, independent of the player's zone and camera.
+-- Project the final pin on the viewed map even during an intermediate leg.
 function GPS.MapPointsLoaded(display)
     local point = destination and destination.mapPoint
     if display ~= mapDisplay or not point then return end
@@ -1992,13 +2018,13 @@ end
 
 function navigator.RemoveAsWaypoint(pin)
     if type(pin) ~= "table" or not pin.id then return false end
-    if actions.PendingPin() == pin.id then
-        GPS.Panel.CancelConfirm()
-        if not navigator.isWaypoint(pin.id) then return true end
+    local pending = actions.PendingPin() == pin.id
+    if pending then GPS.Panel.CancelConfirm() end
+    if navigator.isWaypoint(pin.id) then
+        GPS.ClearWaypoint()
+        return true
     end
-    if not navigator.isWaypoint(pin.id) then return false end
-    GPS.ClearWaypoint()
-    return true
+    return pending
 end
 
 navigator.OnWaypointPinDelete = navigator.RemoveAsWaypoint
