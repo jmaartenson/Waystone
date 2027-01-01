@@ -59,7 +59,7 @@ end
 
 | Group | Service names |
 |---|---|
-| Town services | `personal banker`, `guild vault`, `guild hall`, `guild registrar`, `mailbox`, `auctioneer`, `barber surgeon` |
+| Town services | `personal banker`, `guild vault`, `guild hall`, `guild registrar`, `name registrar`, `mailbox`, `auctioneer`, `barber surgeon` |
 | Trainers | `career trainer`, `renown trainer`, `craft trainer` |
 | Merchants | `craft supplier`, `mount vendor`, `quartermaster`, `talisman merchant`, `siege weapon merchant`, `upgrade merchant` |
 | Travel and events | `rally master`, `skaven tunnel`, `weekly herald`, `seasonal herald` |

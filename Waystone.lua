@@ -1772,7 +1772,7 @@ end
 
 actions.serviceNames = {
     F="flight master", M="seller", C="career trainer", R="renown trainer", T="craft trainer",
-    B="personal banker", V="guild vault", O="guild registrar", U="auctioneer", L="mailbox", A="craft supplier",
+    B="personal banker", V="guild vault", O="guild registrar", S="name registrar", U="auctioneer", L="mailbox", A="craft supplier",
     H="barber surgeon", Q="quartermaster", J="talisman merchant", D="siege weapon merchant", K="upgrade merchant",
     Z="mount vendor", I="rally master", X="skaven tunnel", W="guild hall", E="weekly herald", Y="seasonal herald",
 }

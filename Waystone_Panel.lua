@@ -834,6 +834,7 @@ function Panel.Categories()
             end
             local key = wstring.lower(label)
             if kind == "W" then key = key .. towstring(" guildhouse guild house guildhall") end
+            if kind == "S" then key = key .. towstring(" surnames last names lastnames") end
             directoryItems[#directoryItems+1] = {kind=kind, label=label, key=key, group=group}
         end
     end

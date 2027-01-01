@@ -4,6 +4,7 @@ Waystone.Categories = {
     {"V", "Guild vaults", "Town services"},
     {"W", "Guild halls", "Town services"},
     {"O", "Guild registrars", "Town services"},
+    {"S", "Name registrars", "Town services"},
     {"L", "Mailboxes", "Town services"},
     {"U", "Auctioneers", "Town services"},
     {"H", "Barber surgeons", "Town services"},
@@ -1997,6 +1998,24 @@ Waystone.Services = {
             },
             [413] = {
                 {40180, 22791, 8670, "Skretrerk Zik", id=2005009},
+            },
+        },
+    },
+    ["S"] = { -- Name registrars
+        [1] = {
+            [62] = {
+                {28626, 26580, 12072, "Royal Reception", id=1003470},
+            },
+            [162] = {
+                {26583, 29868, 12712, "Registrar Harlen", id=20245},
+            },
+        },
+        [2] = {
+            [61] = {
+                {33935, 37383, 10706, "Bloodwrita Triks", id=1004240},
+            },
+            [161] = {
+                {31238, 25028, 16849, "Saldis Stormrend", id=33286},
             },
         },
     },

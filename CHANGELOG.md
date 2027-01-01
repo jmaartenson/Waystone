@@ -1,5 +1,9 @@
 # Waystone changelog
 
+## 0.8.7 - 2027-01-01
+
+- Added Name registrars under Town services, searchable by surname or last name.
+
 ## 0.8.6 - 2026-12-31
 
 - Added Mount vendors and NPC name search to Find services.
